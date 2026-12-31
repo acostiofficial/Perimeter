@@ -1,0 +1,17 @@
+"use strict";
+// EXPORT: the mission as a file, or as a game that runs by itself
+
+const embedded=()=>{try{const q=JSON.parse(document.getElementById('mission').textContent);fromFile(q.m);if(window.PERIMETER_PROJECT_GAME)return q.m;const s=LS.get('m:'+q.m.id),i=(LS.get('index')||[]).find(x=>x.id===q.m.id);return s&&i&&i.t>q.t?s:q.m}catch(e){return null}};
+Object.assign(App.prototype,{
+  // the whole project in one page: styles, code, small and medium textures, sounds and this mission
+  async playable(){return projectHTML(await projectAssets(),toFile(this.M),this.mineAll(),await projectLook(this.M))},
+  async give(name,text,type){const b=new Blob([text],{type});if(this.dl){await this.dl.save({filename:name,data:b});return}const a=el('a',{href:URL.createObjectURL(b),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)},
+  exportCard(){this.saveIf();const M=this.M,n=t=>M.obj.filter(o=>o.t===t).length,fn=(M.name.replace(/[^\p{L}\d]+/gu,'-').replace(/^-|-$/g,'')||'mission'),msg=el('p',{role:'status'}),
+    go=(name,make,type)=>async()=>{msg.className='';msg.textContent='Preparing the file.';try{await this.give(name,await make(),type);msg.textContent='Saved as '+name+'.'}catch(e){msg.className='warn';msg.textContent=e?.code==='declined'?'Not saved. You closed the question.':e?.code==='rate_limited'?'A save question is already open. Answer it, or wait a moment.':'This view cannot save files. Use Copy as text below, or open this page in a browser on your computer.'}},
+    imp=async f=>{try{const s=await f.text();let d;if(/^\s*</.test(s)){const m=s.match(/<script type="application\/json" id="mission">([\s\S]*?)<\/script>/);d=JSON.parse(m[1]).m}else d=JSON.parse(s);const m=fromFile(d);if(this.index.some(q=>q.id===m.id)||m.id===M.id)m.id=uid();this.fresh=false;this.open(m);this.saveNow();this.close();this.toast('Mission imported')}catch(e){msg.className='warn';msg.textContent='That file is not a mission from this page.'}};
+    this.show(true,el('div',{cls:'row'},el('h2',{textContent:'Export mission',cls:'grow'}),btn('Done',()=>this.close())),el('p',{textContent:`"${M.name}" exactly as it is now: ${this.count()} objects, ${n('guard')} guards, ${n('objective')} objectives, the ground, all routes and settings.`}),
+      btn('Export complete project (.perimeter.zip)',()=>this.saveProject(),{cls:'hot'}),btn('Open Builder project',()=>this.chooseProject()),btn('Playable game (.html)',go(fn+'.html',()=>this.playable(),'text/html'),{cls:'hot',id:'exH'}),el('p',{textContent:'One file with the whole game and this mission inside. It opens in any browser, without internet, and can be sent to anyone.'}),
+      btn('Mission file (.json)',go(fn+'.json',()=>JSON.stringify(toFile(M)),'application/json'),{id:'exJ'}),el('p',{textContent:'A small file with only the mission. Load it back here to go on editing.'}),
+      btn('Copy as text',async()=>{const s=JSON.stringify(toFile(M));try{await navigator.clipboard.writeText(s);msg.className='';msg.textContent='Copied. Paste it into a .json file.'}catch(e){const t=el('textarea',{value:s,readOnly:true,'aria-label':'Mission file text'});msg.replaceWith(t);t.select()}}),msg,
+      el('h3',{textContent:'Load a mission file'}),el('input',{type:'file',accept:'.json,.html,application/json,text/html','aria-label':'Choose a mission file',on:{change:e=>{if(e.target.files[0])imp(e.target.files[0])}}}))}
+});

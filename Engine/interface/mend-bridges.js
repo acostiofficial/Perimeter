@@ -1,0 +1,5 @@
+"use strict";
+// OLDER MISSIONS: two bridges could be built through each other at the same height. When such a mission is opened, the later way is
+// laid again and goes over the other one. Undo takes it back
+{const open_=App.prototype.open;App.prototype.open=function(...a){const r=open_.apply(this,a);clearTimeout(this.mendT);const M=this.M;if((M.ways||[]).length>1&&!this.rmBusy){let n=0;const go=()=>{if(this.M!==M&&this.M?.id!==M.id||this.play||this.rmBusy)return;if(this.act||this.rd||!this.w.env||this.w.R.hor&&!this.w.R.hor.dead&&!this.w.R.hor.cur){if(n++<60)this.mendT=setTimeout(go,400);return}
+  try{if(!this.w.spanClash().length)return;this.w.fresh();const k=this.w.spanMend();if(!k)return;this.w.flush(1e9);this.w.ring();this.rs=null;this.commit();this.toast(k===1?'Two bridges ran through each other here. One way was laid again and now goes over the other. Undo takes it back':k+' ways ran through other bridges. They were laid again and now go over them. Undo takes it back')}catch(e){console.warn(e)}};this.mendT=setTimeout(go,900)}return r}}

@@ -1,0 +1,7 @@
+"use strict";
+// THE COLOURS OF AUTUMN in the Mission panel (map/autumn.js says what they do)
+
+Object.assign(App.prototype,{autumnRows(){const M=this.M;if(M.theme!==4)return[];const a=()=>M.aut||{},put=(o,end)=>{const c=autumnClean({...a(),...o});if(c)M.aut=c;else delete M.aut;clearTimeout(this.autT);const go=()=>{this.w.setEnv();this.busy=2;if(end){this.save()}};if(end)go();else this.autT=setTimeout(go,160)},
+    sl=(id,name,k,lo,hi,q,say)=>{const o=el('span',{cls:'lv',textContent:say(a()[k]??q)});return el('div',{cls:'row'},el('label',{cls:'rg grow'},name,el('input',{type:'range',id,'aria-label':name,min:lo,max:hi,step:5,value:a()[k]??q,on:{input:e=>{o.textContent=say(+e.target.value);put({[k]:+e.target.value})},change:e=>put({[k]:+e.target.value},true)}}),o))},i=Math.max(0,AUTSETS.findIndex(q=>q[1]===a().k));
+    return[el('h3',{textContent:'Autumn colours'}),segs(AUTSETS.map(q=>q[0]),i,j=>{put({k:AUTSETS[j][1]},true);this.sheet()}),...(a().k==='own'?[el('div',{cls:'row'},...a().c.map((h,j)=>el('input',{type:'color',cls:'grow autc',value:h,'aria-label':'Leaf colour '+(j+1),on:{input:e=>{const c=[...a().c];c[j]=e.target.value;put({c})},change:e=>{const c=[...a().c];c[j]=e.target.value;put({c},true)}}})))]:[]),
+      sl('autT','Trees that have turned','t',0,100,100,v=>v+' %'),sl('autS','Strength of the colours','s',20,140,100,v=>v+' %'),sl('autL','Leaf trees in the forest','l',5,90,34,v=>v+' %'),el('p',{textContent:'For all trees, from the ones beside you to the forests on the mountains.'})]}});
