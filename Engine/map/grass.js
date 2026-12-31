@@ -71,7 +71,7 @@ const BLADEK=[[.0100,.50,1.15,.03],[.0092,.55,1.35,.03],[.0098,.46,.95,.02],[.00
 const VSTF=`#version 300 es
 precision highp float;precision highp int;
 layout(location=0)in vec4 a;layout(location=1)in vec4 b;
-uniform mat4 VP;uniform float time;uniform vec3 wnd,eye;uniform vec4 bN[4],tfR,tfK[9];uniform vec3 tfM[11],tfE;uniform vec4 tfT,tfY;uniform float tfH[9];uniform vec4 tfA[20],tfB[20];uniform int tfN,tfS;uniform float tfG,tfP,tfC,tfB1,tfF,tfZ;uniform vec4 tfW[16];uniform int tfWN;uniform sampler2D nA;
+uniform mat4 VP;uniform float time;uniform vec3 wnd,eye;uniform vec4 bN[4],tfR,tfK[9];uniform vec3 tfM[11],tfE;uniform vec4 tfT,tfY;uniform float tfH[9];uniform vec4 tfA[20],tfB[20];uniform int tfN,tfS;uniform float tfL,tfG,tfP,tfC,tfB1,tfF,tfZ;uniform vec4 tfW[16];uniform int tfWN;uniform sampler2D nA;
 ${GUST}
 out vec3 wp,wn,op,on;out vec2 uv;out vec4 co,ti;flat out mat3 nm;
 // where the meadow is dry and golden, 0 to 1. The same sum for the blades (map/grass.js) and for the ground, so they always agree. w: how much of the land is
@@ -81,7 +81,7 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
   for(int i=0;i<4;i++)if(bN[i].w>0.&&distance(a.xz,bN[i].xy)<bN[i].z)g=0.;
   if(d<tfC)g=0.;// drawn one by one already
   // how many blades stand here: 170 beside you, 100 at 4 metres, 38 at 10, 12 far away. The last one grows in
-  float n_=(d<4.2?mix(300.,168.,smoothstep(1.5,4.2,d)):d<10.?mix(168.,44.,(d-4.2)/5.8):mix(mix(44.,14.,clamp((d-10.)/28.,0.,1.)),6.,clamp((d-38.)/32.,0.,1.)))*tfB1,in_=clamp(n_-float(bi),0.,1.);
+  float dl=max(d*tfL,min(d,10.)),n_=(dl<4.2?mix(300.,168.,smoothstep(1.5,4.2,dl)):dl<10.?mix(168.,44.,(dl-4.2)/5.8):mix(mix(44.,14.,clamp((dl-10.)/28.,0.,1.)),6.,clamp((dl-38.)/32.,0.,1.)))*tfB1,in_=clamp(n_-float(bi),0.,1.);
   wp=wn=op=on=vec3(0);uv=vec2(0);co=ti=vec4(0);nm=mat3(1);gl_Position=vec4(2,2,2,1);
   if(g>.02&&in_>.02){vec4 K=tfK[k];vec2 sd=a.xz*17.31+vec2(float(bi)*3.17,float(bi)*7.91);float h1=r1(sd),h2=r1(sd+19.7),h3=r1(sd+41.3),h4=r1(sd+67.9),h5=r1(sd+83.1),T1=fract(a.x*7.31+a.z*3.17),T2=fract(a.x*2.13+a.z*9.71),lie=1.;
     // vehicles, people who fell and weapons on the ground press it down
@@ -125,13 +125,13 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
     gl_Position=VP*w;}
 }`;
 Object.assign(Renderer.prototype,{
-  turf(S){const q=this.tf_,gl=this.gl;if(!q||S.bg||S.mir||S.flat||S.md===3||!(q.V.length||q.Q.length)||!this.go.may('grass'))return;
+  turf(S){const q=this.tf_,gl=this.gl;if(!q||S.bg||S.mir&&!S.turf||S.flat||S.md===3||!(q.V.length||q.Q.length)||!this.go.may('grass'))return;
     if(!this.pTF){this.step='grass';this.pTF=this.prog(VSTF,FSM.replace('#version 300 es','#version 300 es\n#define FOL\n#define GRS'))}if(!this.ready(this.pTF))return;const p=this.pTF;
     if(!this.tfV){
       this.tfV=gl.createVertexArray();this.tfB_=gl.createBuffer();gl.bindVertexArray(this.tfV);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.bufferData(gl.ARRAY_BUFFER,TFP*TFP*TFN*TFF*4,gl.DYNAMIC_DRAW);for(const i of[0,1]){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null)}
     gl.bindVertexArray(this.tfV);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);if(q.Q.length){for(const[k,F]of q.Q)gl.bufferSubData(gl.ARRAY_BUFFER,k*TFN*TFF*4,F);q.Q.length=0}
     this.uni(p,S,this.VP);const u=p.u,A=gl.TEXTURE_2D_ARRAY,d=q.dents||[],n=Math.min(20,d.length),a=this.tfa||(this.tfa=new Float32Array(80)),b=this.tfb||(this.tfb=new Float32Array(80));for(let i=0;i<n;i++){a.set(d[i][0],i*4);b.set(d[i][1],i*4)}
-    gl.uniform1i(u.tfN,n);gl.uniform1f(u.tfG,q.wide||1);grassWalk(this,S,u);gl.uniform4fv(u.tfA,a);gl.uniform4fv(u.tfB,b);gl.uniform3fv(u.tfM,q.M);gl.uniform4f(u.tfR,q.far,q.dens,q.sink,q.size);gl.uniform1f(u.tfZ,q.end||q.far);if(!this.tfKf){this.tfKf=new Float32Array(BLADEK.flat());this.tfHf=new Float32Array(TUFTS.map(t=>t[0]))}gl.uniform4fv(u.tfK,this.tfKf);gl.uniform1fv(u.tfH,this.tfHf);gl.uniform1f(u.tfP,2/(this.P[5]*this.H));{const g=S.env.g3;gl.uniform3f(u.tfE,...[0,1,2].map(i=>(g[i]+g[i+3]+g[i+6])/3*.8))}
+    gl.uniform1i(u.tfN,n);gl.uniform1f(u.tfG,q.wide||1);grassWalk(this,S,u);gl.uniform4fv(u.tfA,a);gl.uniform4fv(u.tfB,b);gl.uniform3fv(u.tfM,q.M);gl.uniform4f(u.tfR,q.far,q.dens,q.sink,q.size);gl.uniform1f(u.tfZ,q.end||q.far);if(!this.tfKf){this.tfKf=new Float32Array(BLADEK.flat());this.tfHf=new Float32Array(TUFTS.map(t=>t[0]))}gl.uniform4fv(u.tfK,this.tfKf);gl.uniform1fv(u.tfH,this.tfHf);gl.uniform1f(u.tfP,2/(this.P[5]*this.H));const lz_=clamp(1.727/this.P[5],.25,1);gl.uniform1f(u.tfL,lz_);{const g=S.env.g3;gl.uniform3f(u.tfE,...[0,1,2].map(i=>(g[i]+g[i+3]+g[i+6])/3*.8))}
     gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.tfV);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);
     // the near tufts, one by one: only what is in view, in two lists
     const e=S.eye,nq=q.blades||1,cut=BLADES[1][2],cap=4000,bufs=this.tfNr||(this.tfNr=[0,1].map(()=>({a:new Float32Array(cap*TFF),b:gl.createBuffer(),n:0})));bufs[0].n=bufs[1].n=0;
@@ -139,7 +139,7 @@ Object.assign(Renderer.prototype,{
     gl.uniform1f(u.tfB1,nq);{const M=this.wld?.M,th=M?M.theme:1;gl.uniform1f(u.tfF,th===0?.5:th===3?.75:th===4?.2:0)}const go=(L,m)=>{gl.uniform1i(u.tfS,BLADES[L][1]);gl.drawArraysInstanced(gl.TRIANGLES,0,Math.ceil(BLADES[L][0]*nq)*bladeV(BLADES[L][1]),m)},at=o=>{gl.vertexAttribPointer(0,4,gl.FLOAT,false,32,o);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,o+16)};
     gl.uniform1f(u.tfC,0);bufs.forEach((B,L)=>{if(!B.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*TFF),gl.DYNAMIC_DRAW);at(0);go(L,B.n)});
     // the squares, the nearest first, so what is hidden behind near blades is never coloured in
-    gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D=>3*Math.ceil((D<38?lerp(44,14,clamp((D-10)/28,0,1)):lerp(14,6,clamp((D-38)/32,0,1)))*nq);
+    gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D_=>{const D=D_*lz_;return 3*Math.ceil((D<38?lerp(44,14,clamp((D-10)/28,0,1)):lerp(14,6,clamp((D-38)/32,0,1)))*nq)};
     for(const[k,D]of q.V){const f=lerp(1,.34,sstep(.16,.80,D/q.far))*lerp(1,.62,sstep(34,70,D))*q.dens,C=q.c[k],m=C[Math.min(8,Math.ceil(f*8+.01))];if(!m)continue;at(k*TFN*TFF*4);gl.drawArraysInstanced(gl.TRIANGLES,0,nv(D),m)}
     gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,this.tA);this.job('grass')}
 });

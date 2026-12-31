@@ -275,6 +275,7 @@
 "Engine/map/fields.js",
 "Engine/map/forest-models.js",
 "Engine/map/golden-hour.js",
+"Engine/map/grass-camera.js",
 "Engine/map/grass-models.js",
 "Engine/map/grass-quality.js",
 "Engine/map/grass-walk.js",

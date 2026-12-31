@@ -22,12 +22,12 @@ void main(){vec2 u=q*.5+.5;vec4 s=vec4(0);
       gl.bindFramebuffer(gl.FRAMEBUFFER,to.f);gl.viewport(0,0,w,h);gl.disable(gl.SCISSOR_TEST);gl.depthRange(.06,1);gl.depthMask(true);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.frontFace(gl.CCW);
       const e=S.eye,z=P[5]*h*.5,far_=q=>{if(!q.bb)return true;const r=Math.hypot(q.bb[3]-q.bb[0],q.bb[4]-q.bb[1],q.bb[5]-q.bb[2])/2;return q.k>1||r*z>3*Math.hypot(q.f[12]-e[0],q.f[13]-e[1],q.f[14]-e[2])},Q=this.list.filter(q=>q.mat!==7&&q.mat!==4&&(q.mat===1||far_(q)));this.upload(Q);
       for(const[k,a]of[['STD',[0,2,3]],['FOL',[5]],['GROUND',[1]]]){const L=Q.filter(q=>a.includes(q.mat));if(!L.length)continue;this.uni(this.pr[k],S2,this.VP);if(k==='FOL')gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);for(const q of L)this.draw(q)}
-      gl.disable(gl.CULL_FACE);this.ft.draw(S2,0);
+      gl.disable(gl.CULL_FACE);this.ft.draw(S2,0);this.turfSmall?.(S2);
       // the sky behind it, then the land far away
       if(this.ready(this.pK)){const E=S.env,V=V0;this.uni(this.pK,S2,this.VP);const k=this.pK.u;gl.uniform3f(k.X,V[0],V[4],V[8]);gl.uniform3f(k.Y,V[1],V[5],V[9]);gl.uniform3f(k.Z,V[2],V[6],V[10]);gl.uniform2f(k.tn,1/P[0],1/P[5]);gl.uniform2f(k.of,P[8],P[9]);gl.uniform1f(k.stars,0);this.sky.bind(this.pK,E);gl.uniform1f(k.night,E.night?1:0);gl.uniform1f(k.fl,S.flash||0);gl.uniform3fv(k.bD,S.boltD||[0,1,0]);gl.enable(gl.DEPTH_TEST);gl.depthRange(1,1);gl.bindVertexArray(this.eV);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthRange(.06,1)}
       this.hor.draw(S2);gl.bindVertexArray(null)}
     catch(e){this.smWhy=String(e?.message||e).slice(0,70);P=null;console.warn('Small view:',e)}
-    finally{gl.frontFace(gl.CCW);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.colorMask(true,true,true,true);gl.depthMask(true);gl.depthRange(0,1);gl.bindFramebuffer(gl.FRAMEBUFFER,null);this.reset(this.list);this.list=L0;for(const[q,k,f]of keep){q.f2=q.f;q.k=k;q.f=f}for(const[k,v]of st)this[k]=v;this.ft.set=set;this.sb.L.length=sb;this.oN=oN;this.cN_=cN;this.P=P0;this.VP=VP0;this.pl=pl0;this.W=W0;this.H=H0}
+    finally{this.tfS_=null;gl.frontFace(gl.CCW);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.colorMask(true,true,true,true);gl.depthMask(true);gl.depthRange(0,1);gl.bindFramebuffer(gl.FRAMEBUFFER,null);this.reset(this.list);this.list=L0;for(const[q,k,f]of keep){q.f2=q.f;q.k=k;q.f=f}for(const[k,v]of st)this[k]=v;this.ft.set=set;this.sb.L.length=sb;this.oN=oN;this.cN_=cN;this.P=P0;this.VP=VP0;this.pl=pl0;this.W=W0;this.H=H0}
     return P};
   // a new small view while you look through the glass
   R.aroundSee=function(S){if(!S.wide||!this.scp||this.scp[3]>2.5||this.arBad)return;const A=AROUND,W=this.ar_||(this.ar_={}),V0=this.V,t=performance.now();if(W.ok&&S.time<W.at)W.ok=0;
