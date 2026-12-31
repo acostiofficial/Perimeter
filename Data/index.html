@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Perimeter mission maker</title>
+<title>Perimeter mission maker</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23151719%27/%3E%3Cpath d=%27M23 12h18c10 0 14 5 12 13-2 9-8 14-18 14H26l-4 13H10zM30 21l-3 10h9c4 0 6-2 7-5s0-5-4-5z%27 fill=%27%23c9ccd1%27 fill-rule=%27evenodd%27/%3E%3C/svg%3E">
 <meta name="claude:search" content="A 3D mission maker for first-person infiltration missions. Shape terrain, place buildings, fences, watchtowers, trees, guards with patrol routes, cameras, alarms and objectives, then play the mission in first person with guards that see, hear and shoot. Saves missions, undo, import and export as JSON files. Textured 3D look with soft shadows, grass and trees, dark green bars and map-paper panels. Weapons and ammo can be taken from fallen guards. On a computer there are binoculars and a live satellite map with night vision. Also: level editor, map editor, stealth shooter, tactical FPS.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="interface/style.css">
@@ -10,7 +10,7 @@
 /* the Builder: the picture you chose is there from the first moment, before anything else is loaded */else try{const p=JSON.parse(localStorage.getItem("perimeter:cover"));if(typeof p==="string"&&p.length<720000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p))document.documentElement.style.setProperty("--poster","url("+p+")")}catch(e){}</script>
 </head>
 <body>
-<section id="cover"><div><div class="tx"><h1>Perimeter mission maker</h1><p>Build a guarded base, then sneak into it in first person.</p><p id="ver" style="opacity:.75">Version 235 — Builder Workspace Update 150</p><p style="opacity:.6;font-size:12px">Trees: Realistic fir trees pack by <a href="https://sketchfab.com/lolipop_1707" target="_blank" rel="noopener" style="color:inherit">LOLIPOP</a>, dead trees: Coniferous Forest Assets Pack by <a href="https://sketchfab.com/dariiiii" target="_blank" rel="noopener" style="color:inherit">Dari</a>, grass: Grass With Dirt Patches Material by <a href="https://sketchfab.com/RBG_illustrations" target="_blank" rel="noopener" style="color:inherit">RBG_illustrations</a>, grass plants: Free Pack - Stylized Grass by <a href="https://sketchfab.com/polyone" target="_blank" rel="noopener" style="color:inherit">PolyOne Studio</a>, all CC BY 4.0, changed</p></div><button class="hot" id="cvGo">Open the editor</button><div id="ld" hidden><span id="ldt" role="status">Starting</span><i><b id="ldb"></b></i></div><p id="cvN" style="flex-basis:100%"></p></div></section>
+<section id="cover"><div><div class="tx"><h1 class="haslogo" aria-label="Perimeter mission maker" data-logo>Perimeter</h1><p>Mission maker. Build a guarded base, then sneak into it in first person.</p><p id="ver" style="opacity:.75">Version 237 — Builder Workspace Update 152</p><p style="opacity:.6;font-size:12px">Trees: Realistic fir trees pack by <a href="https://sketchfab.com/lolipop_1707" target="_blank" rel="noopener" style="color:inherit">LOLIPOP</a>, dead trees: Coniferous Forest Assets Pack by <a href="https://sketchfab.com/dariiiii" target="_blank" rel="noopener" style="color:inherit">Dari</a>, grass: Grass With Dirt Patches Material by <a href="https://sketchfab.com/RBG_illustrations" target="_blank" rel="noopener" style="color:inherit">RBG_illustrations</a>, grass plants: Free Pack - Stylized Grass by <a href="https://sketchfab.com/polyone" target="_blank" rel="noopener" style="color:inherit">PolyOne Studio</a>, all CC BY 4.0, changed</p></div><button class="hot" id="cvGo">Open the editor</button><div id="ld" hidden><span id="ldt" role="status">Starting</span><i><b id="ldb"></b></i></div><p id="cvN" style="flex-basis:100%"></p></div></section>
 <canvas id="gl" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block" aria-label="3D view"></canvas><pre id="perfMonitor" hidden style="position:fixed;right:12px;top:44px;z-index:90;pointer-events:none;background:#102019e8;color:#eff8ec;margin:0;padding:8px 10px;border-radius:4px;font:11px/1.5 monospace;white-space:pre-wrap;max-width:90vw"></pre>
 
 <header id="bar" hidden><button id="mname" title="Mission settings"></button><button class="ic" id="undo" aria-label="Undo"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M8 4 3.500 8.500 8 13M4 8.500h9a5 5 0 0 1 0 10H8"/></svg></button><button class="ic" id="redo" aria-label="Redo"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.400"><path d="m14 4 4.500 4.500L14 13M18 8.500H9a5 5 0 0 0 0 10h5"/></svg></button><button id="exp">Export</button><button id="studioOpen" class="studio-button" hidden>Open</button><button id="studioSave" class="studio-button" title="Save this mission over itself (Ctrl+S)" hidden>Save</button><button id="studioClose" class="studio-button" hidden>Close</button><button id="play">Test play</button></header>
@@ -31,9 +31,9 @@
     <div id="studioToolBody"></div>
   </section>
   <div id="studioViewportBar"><div><button id="studioEdit" aria-pressed="true">Scene view</button><button id="studioPreview" aria-pressed="false">Game preview</button></div><button id="studioFit">Frame map</button></div>
-  <div id="studioStatus" role="status"><span id="studioMessage">Ready</span><span id="studioVersion">Builder 235</span></div>
+  <div id="studioStatus" role="status"><span id="studioMessage">Ready</span><span id="studioVersion">Builder 237</span></div>
 </div>
-<section id="studioHub" hidden aria-label="Projects"><div><h1>Perimeter Builder</h1><p id="studioHubStatus">Project closed. Your changes are saved locally.</p><div class="studio-hub-actions"><button id="studioResume">Reopen last project</button><button id="studioImport">Open project archive</button><button id="studioNew">New mission</button></div><h3>Recent missions</h3><div id="studioRecent"></div></div></section>
+<section id="studioHub" hidden aria-label="Projects"><div><h1 class="haslogo" aria-label="Perimeter Builder" data-logo>Perimeter</h1><p id="studioHubStatus">Project closed. Your changes are saved locally.</p><div class="studio-hub-actions"><button id="studioResume">Reopen last project</button><button id="studioImport">Open project archive</button><button id="studioNew">New mission</button></div><h3>Recent missions</h3><div id="studioRecent"></div></div></section>
 
 <footer id="dock" hidden><div id="tray"></div><nav id="tabs" aria-label="Tools"></nav></footer>
 
@@ -239,6 +239,7 @@
 <script data-part="core/lens-flare.js" src="../Engine/core/lens-flare.js"></script>
 <script data-part="characters/own-character.js" src="../Engine/characters/own-character.js"></script>
 <script data-part="characters/body-physics.js" src="../Engine/characters/body-physics.js"></script>
+<script data-part="interface/logo.js" src="../Engine/interface/logo.js"></script>
 <script data-part="interface/game-only.js" src="../Engine/interface/game-only.js"></script>
 <script data-part="interface/graphics-page.js" src="../Engine/interface/graphics-page.js"></script>
 <script data-part="interface/perf-widget.js" src="../Engine/interface/perf-widget.js"></script>
@@ -284,7 +285,9 @@
 <script data-part="core/around-scope.js" src="../Engine/core/around-scope.js"></script>
 <script data-part="weapons/camera-hands.js" src="../Engine/weapons/camera-hands.js"></script>
 <script data-part="weapons/camera-lenses.js" src="../Engine/weapons/camera-lenses.js"></script>
+<script data-part="weapons/camera-body.js" src="../Engine/weapons/camera-body.js"></script>
 <script data-part="weapons/camera-screen.js" src="../Engine/weapons/camera-screen.js"></script>
+<script data-part="core/camera-blur.js" src="../Engine/core/camera-blur.js"></script>
 <script data-part="weapons/photo-folders.js" src="../Engine/weapons/photo-folders.js"></script>
 <script data-part="weapons/scope-thermal.js" src="../Engine/weapons/scope-thermal.js"></script>
 <script data-part="weapons/gun-setup.js" src="../Engine/weapons/gun-setup.js"></script>
@@ -292,6 +295,7 @@
 <script data-part="human-player/shot-feel.js" src="../Engine/human-player/shot-feel.js"></script>
 <script data-part="sounds/impact-sounds.js" src="../Engine/sounds/impact-sounds.js"></script>
 <script data-part="sounds/explosion-sounds.js" src="../Engine/sounds/explosion-sounds.js"></script>
+<script data-part="sounds/weapon-voices.js" src="../Engine/sounds/weapon-voices.js"></script>
 <script data-part="map/day-weather.js" src="../Engine/map/day-weather.js"></script>
 <script data-part="human-player/photo-tasks.js" src="../Engine/human-player/photo-tasks.js"></script>
 <script data-part="interface/scene-groups.js" src="../Engine/interface/scene-groups.js"></script>

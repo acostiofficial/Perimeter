@@ -9,3 +9,6 @@ tools/make-impact-sounds.py. No recordings were used.
 
 Explosions (ex_*.mp3): made from recordings of "Explosion Sound Effects Free" by sfxfree.com (https://sfxfree.com). Changed for this game:
 cut, layered, filtered and brought to the same loudness (tools/make-explosion-sounds.py).
+
+Weapons (shot_*, far_*, sil_*, mag*, bolt_*): put together by tools/make-weapon-sounds.py from free recordings of real guns: The Free Firearm Sound
+Library (CC0) and Snake's Authentic Gun Sounds by F8 Studios (free for any use). Rocket: Jarusca (CC0). All of them: tools/gun-recordings/CREDITS.txt.
