@@ -1,0 +1,5 @@
+{
+  "how": "Put your music (.mp3, .ogg, .wav) into this folder and write the file names here, for example: \"game\": [\"first song.mp3\", \"second song.mp3\"]",
+  "menu": [],
+  "game": []
+}

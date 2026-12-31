@@ -1,0 +1,5 @@
+Sounds with a silencer (sil_*.mp3) and the shutter of the camera (shutter.mp3) were put together from recordings.
+
+Part of them: "556_auto_rifle_shot_01 to 03" by DoctorBoomstick, a 5.56 mm rifle recorded on an outdoor range,
+from the sound pack CC-Sounds (https://github.com/Fris0uman/CDDA-Soundpacks).
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed for this game: filtered, shortened, mixed with other sounds.
