@@ -11,11 +11,19 @@ const SCOPES=[
   {id:'marks',name:'Marksman 5-25x56',min:5,max:25,ffp:1,cross:'tree',coat:'110,190,150',lit:'#ff3a22',L:.320,r:.0172,ro:.0252,col:0x8a7552,tall:1},
   {id:'long',name:'Long range 7-35x56',min:7,max:35,ffp:1,cross:'fine',coat:'100,140,255',lit:'#ff3a22',L:.330,r:.0178,ro:.0258,tall:1,hood:.055},
   {id:'night',name:'Night hunter 3-12x50',min:3,max:12,cross:'glow',coat:'235,120,190',lit:'#ff8a1e',L:.270,r:.0162,ro:.0232,col:0x2c3029},
-  {id:'range',name:'Range finder 4-20x50',min:4,max:20,ffp:1,cross:'range',coat:'90,205,215',lit:'#ff4a24',L:.290,r:.0172,ro:.0236,box:1}];
+  {id:'range',name:'Range finder 4-20x50',min:4,max:20,ffp:1,cross:'range',coat:'90,205,215',lit:'#ff4a24',L:.290,r:.0172,ro:.0236,box:1},
+  // pip: only the glass is magnified (weapons/combat-scope.js). none: the sights of the weapon itself
+  {id:'close',name:'Close combat 1.5-4x',min:1.5,max:4,pip:1,cross:'dot',coat:'90,200,150',lit:'#ff2a1a'},{id:'iron',name:'Iron sights',min:1,max:1,none:1,cross:'dot',coat:'0,0,0',lit:'#ff2a1a'}];
 // where a scope sits on each weapon: beginning, height of the middle, height of the rail
-const SMOUNT={rifle:[-.075,.103,.0628],sniper:[-.125,.107,.0588],dmr:[-.1,.108,.0648],svd:[-.135,.109,.0785]},SFIRST={rifle:['patrol',3.4],sniper:['marks',7.5],dmr:['forest',5],svd:['army',4]};
+const SMOUNT={rifle:[-.075,.103,.0628],sniper:[-.125,.107,.0588],dmr:[-.1,.108,.0648],svd:[-.135,.109,.0785]},SFIRST={rifle:['patrol',3.4],sniper:['marks',7.5],dmr:['forest',5],svd:['army',4],ak:['iron',1],smg:['iron',1],shotgun:['iron',1],lmg:['iron',1]};
+// THE CLOSE COMBAT SCOPE on each weapon: where its back sits (z), the height of the rail (b), side: it needs a mount on the side, rail: it brings its own rail. The middle of the glass is PIPH above the rail; PIPD: from your eye to the scope; PIPG: radius of the glass, PIPB: how deep it lies
+const PIPH=.0447,PIPD=.19,PIPG=.0200,PIPB=.012,PIPM={rifle:{z:-.005,b:.0628},sniper:{z:-.005,b:.0588},dmr:{z:-.005,b:.0648},svd:{z:.045,b:.0785,side:1},ak:{z:.045,b:.0785,side:1},smg:{z:0,b:.0628},lmg:{z:.010,b:.0748},shotgun:{z:.010,b:.0610,rail:1}};
+// which ones fit on a weapon
+const scopesFor=g=>SCOPES.filter(s=>s.none?SFIRST[g]?.[0]==='iron':s.pip?PIPM[g]:SFIRST[g]?.[0]!=='iron');
+// what the choice does to a weapon: with a big scope the whole view goes into the glass, with the close combat scope and with iron sights the weapon stays in view
+function sightOn(g,q){const G=GUNS[g],b=G.sb||(G.sb={scope:G.scope,far:G.far,zoom:G.zoom,ads:G.ads}),m=PIPM[g];if(q.s.pip)Object.assign(G,{scope:0,far:0,pip:q.z,zoom:1.25,ads:[0,-(m.b+PIPH),PIPD-m.z]});else if(q.s.none)Object.assign(G,{scope:0,far:0,pip:0,zoom:b.zoom,ads:b.ads});else Object.assign(G,{scope:b.scope,far:b.far,pip:0,zoom:q.z,ads:b.ads})}
 
-function scopeModel(m,gun,s){const[z,y,b]=SMOUNT[gun],V=gun==='svd',K=0x141517;
+function scopeModel(m,gun,s){if(s.pip){combatScope(m,gun);return}const[z,y,b]=SMOUNT[gun],V=gun==='svd',K=0x141517;
   if(s.army){armyScope(m,z,y,b,V?1:0);if(V)svdMount(m,y,.030,.104);return}
   const{L,r,ro}=s,C=s.col??SCOPEC,zt=z+L*.47,yt=y+r*1.10,rb=ro*1.17;rifleScope(m,z,y,L,r,ro,b,C);if(V)svdMount(m,y,z+L*.305-.016,z+L*.615+.016);
   // high knobs with a second row of numbers
@@ -56,21 +64,21 @@ const gunTint=g=>g.gt!==undefined?g.gt||undefined:GCSNIPE[g.gun]&&GCNOW.t||undef
 
 // ==== IN THE GAME
 {const P=Play.prototype,ST={},MADE=new Map(),SC=LS.get('scopes')||{},SIL=LS.get('silencers')||{},SETC=LS.get('guncamo')||{};
-  for(const g in SFIRST){const s=SCOPES.find(q=>q.id===SC[g]?.id)||SCOPES.find(q=>q.id===SFIRST[g][0]),z=clamp(+SC[g]?.z||SFIRST[g][1],s.min,s.max);ST[g]={s,z,to:z};GUNS[g].zoom=z}
+  for(const g in SFIRST){const s=scopesFor(g).find(q=>q.id===SC[g]?.id)||SCOPES.find(q=>q.id===SFIRST[g][0]),z=clamp(+SC[g]?.z||SFIRST[g][1],s.min,s.max);ST[g]={s,z,to:z};sightOn(g,ST[g])}
   const keep=()=>{const o={};for(const g in ST)o[g]={id:ST[g].s.id,z:Math.round(ST[g].to*100)/100};LS.set('scopes',o)};
   // what a silencer does to a weapon: soldiers hear it much less far, no flash, a little less force and kick
   const quiet=(g,on)=>{const G=GUNS[g],b=G.loud||(G.loud={noise:G.noise,dmg:G.dmg,kick:G.kick,vol:G.vol,sil:G.sil});Object.assign(G,on?{noise:SILZ[g][2],dmg:b.dmg*.95,kick:b.kick*.86,vol:b.vol*.3,sil:1}:b)};for(const g in SILZ)if(SIL[g])quiet(g,1);
   const made=(A,k,f)=>{if(!MADE.has(k)){const p=A.X.gun.part;MADE.set(k,p?p(f):null)}return MADE.get(k)};
   // the pieces you have added to your own weapon
-  P.gunKit=function(g){const o=[],s=ST[g]?.s;if(s)o.push(made(this.app,g+s.id,m=>scopeModel(m,g,s)));if(SILZ[g]&&SIL[g])o.push(made(this.app,g+'_sil',m=>silencer(m,this.app.X.gun[g].mz[1],SILZ[g][0],SILZ[g][1])));return o.filter(Boolean)};
+  P.gunKit=function(g){const o=[],s=ST[g]?.s;if(s&&!s.none&&!(s.pip&&this.R.gpBad))o.push(made(this.app,g+s.id,m=>scopeModel(m,g,s)));if(SILZ[g]&&SIL[g])o.push(made(this.app,g+'_sil',m=>silencer(m,this.app.X.gun[g].mz[1],SILZ[g][0],SILZ[g][1])));return o.filter(Boolean)};
   P.muzOf=(g,W)=>SILZ[g]&&SIL[g]?[W.mz[0],W.mz[1],SILZ[g][0]+SILL]:W.mz;
   P.camoT=function(g){if(!GCSNIPE[g])return null;const c=SETC[g]??-1;return c<0?GCNOW.t:c?[10+c,10+c,1,0]:null};
-  P.scoping=function(){const p=this.p,g=GUNS[p.gun];return!!(!p.ride&&!p.dead&&!this.uav&&!this.bino&&!this.map&&!this.zip&&g&&g.scope&&(p.zoom||p.z01>.3||this.in.aim&&p.rel>0))};
+  P.scoping=function(){const p=this.p,g=GUNS[p.gun];return!!(!p.ride&&!p.dead&&!this.uav&&!this.bino&&!this.map&&!this.zip&&g&&(g.scope||g.pip)&&(p.zoom||p.z01>.3||this.in.aim&&p.rel>0))};
   // dy: like the wheel, below 0 comes closer
-  P.scopeZoom=function(dy){const q=ST[this.p.gun];if(!q)return;const a=q.to;q.to=clamp(a*Math.exp(-dy*.0018),q.s.min,q.s.max);if(Math.abs(q.to-a)>.004){this.zoomFx?.(dy<0,.45);keep()}this.scT=this.time};
+  P.scopeZoom=function(dy){const q=ST[this.p.gun];if(!q)return;const a=q.to;q.to=clamp(a*Math.exp(-dy*.0018),q.s.min,q.s.max);if(Math.abs(q.to-a)>.004){this.zoomFx?.(dy<0,.45);keep();if(q.s.pip)this.say(q.to.toFixed(1)+'x',.8)}this.scT=this.time};
   P.scopeId=function(){return ST[this.p.gun]?.s.id};
-  P.setScope=function(g,id){const q=ST[g],s=SCOPES.find(s=>s.id===id);if(!q||!s)return;q.s=s;q.to=clamp(q.to,s.min,s.max);q.z=q.to;GUNS[g].zoom=q.z;keep();this.scT=this.time};
-  P.nextScope=function(){const p=this.p,q=ST[p.gun];if(!q){this.say('This weapon has no scope to change',1.6);return}if(this.att_?.[p.gun]?.x){this.say('You have only this scope with you',1.6);return}this.setScope(p.gun,SCOPES[(SCOPES.indexOf(q.s)+1)%SCOPES.length].id);if(!(p.z01>.5))p.draw=Math.min(p.draw,.25);this.fx('take',{v:.7});this.say('Scope: '+q.s.name+this.heatSays(),1.8)};
+  P.setScope=function(g,id){const q=ST[g],s=SCOPES.find(s=>s.id===id);if(!q||!s)return;/* the close combat scope begins at 2.5 times; the other scope comes back as you left it */if(s.pip&&!q.s.pip){q.old=q.to;q.to=2.5}else if(!s.pip&&q.s.pip)q.to=q.old??q.to;q.s=s;q.to=clamp(q.to,s.min,s.max);q.z=q.to;sightOn(g,q);keep();this.scT=this.time};
+  P.nextScope=function(){const p=this.p,q=ST[p.gun];if(!q){this.say('This weapon has no scope to change',1.6);return}if(this.att_?.[p.gun]?.x){this.say('You have only this scope with you',1.6);return}const L=scopesFor(p.gun);this.setScope(p.gun,L[(L.indexOf(q.s)+1)%L.length].id);if(!(p.z01>.5))p.draw=Math.min(p.draw,.25);this.fx('take',{v:.7});this.say(q.s.none?q.s.name:'Scope: '+q.s.name+(q.s.pip?'':this.heatSays()),1.8)};
   P.setSilencer=function(g,on){if(!SILZ[g])return;SIL[g]=on?1:0;LS.set('silencers',SIL);quiet(g,on)};
   P.turnSilencer=function(){const p=this.p,g=p.gun;if(!SILZ[g]){this.say(GUNS[g].sil?'This weapon already has a silencer':'No silencer fits this weapon',1.6);return}if(this.att_?.[g]?.q===0){this.say('You have no silencer with you',1.6);return}if(p.rel>0)return;this.setSilencer(g,!SIL[g]);p.zoom=0;p.draw=0;p.cd=Math.max(p.cd,.9);this.fx('magout',{v:.8,rate:.8});this.fx('magin',{v:.8,rate:.75,delay:.35});this.say(SIL[g]?'Silencer on':'Silencer off',1.6)};
   P.gunCamo=(g,c)=>{SETC[g]=c;LS.set('guncamo',SETC)};
@@ -78,10 +86,10 @@ const gunTint=g=>g.gt!==undefined?g.gt||undefined:GCSNIPE[g.gun]&&GCNOW.t||undef
   const scSize=z=>lerp(.46,1,sstep(.40,1,z)),p_zoom=G=>!!(G.p.zoom&&G.p.z01<.5);
   // every picture: the zoom glides, breath and camouflage follow
   const{equip}=P;P.equip=function(...a){const g=this.p.gun,r=equip.apply(this,a);if(this.p.gun!==g)this.in.aim=0;return r};
-  const{draw}=P,step=function(G){if(G.in.aim&&GUNS[G.p.gun]?.scope&&!G.p.zoom&&G.p.rel<=0&&!G.p.rz)G.in.aim=0;const t=G.time,dt=clamp(t-(G.scL??t),0,.1),p=G.p,q=ST[p.gun];G.scL=t;for(const g in ST){const o=ST[g];if(o.z!==o.to){o.z=Math.abs(o.to/o.z-1)<.002?o.to:o.z*Math.pow(o.to/o.z,1-Math.exp(-dt*13));GUNS[g].zoom=o.z}}
-    const hold=q&&p.z01>.7&&G.in.run&&!G.brX;G.brS=clamp((G.brS??1)-(hold?dt/6:-dt/7),0,1);if(G.brS<=0)G.brX=1;if(G.brX&&G.brS>.35)G.brX=0;G.brH=!!hold;G.brK=easeTo(G.brK??1,hold?.07:G.brX?1.9:1,hold?5:2.2,dt);
+  const{draw}=P,step=function(G){if(G.in.aim&&GUNS[G.p.gun]?.scope&&!G.p.zoom&&G.p.rel<=0&&!G.p.rz)G.in.aim=0;const t=G.time,dt=clamp(t-(G.scL??t),0,.1),p=G.p,q=ST[p.gun];G.scL=t;for(const g in ST){const o=ST[g];if(o.z!==o.to){o.z=Math.abs(o.to/o.z-1)<.002?o.to:o.z*Math.pow(o.to/o.z,1-Math.exp(-dt*13));sightOn(g,o)}}
+    const hold=q&&GUNS[p.gun].scope&&p.z01>.7&&G.in.run&&!G.brX;G.brS=clamp((G.brS??1)-(hold?dt/6:-dt/7),0,1);if(G.brS<=0)G.brX=1;if(G.brX&&G.brS>.35)G.brX=0;G.brH=!!hold;G.brK=easeTo(G.brK??1,hold?.07:G.brX?1.9:1,hold?5:2.2,dt);
     const C=GCNOW,n=camoFits(G);if(C.to<0){C.from=C.to=n;C.k=1}else if(n!==C.to&&C.k>=1){C.from=C.to;C.to=n;C.k=0}if(C.k<1)C.k=Math.min(1,C.k+dt/5);C.t=[10+C.from,10+C.to,C.k,0]};
-  P.draw=function(...a){if(!this.map)step(this);const R=this.R,k=this.sc&&!this.map&&ST[this.p.gun]?1:0,A=R.asp||R.W/R.H;const sz=this.scS=scSize(this.p.z01),tn=performance.now(),want=!k&&!!ST[this.p.gun]&&!this.p.ride&&!this.uav&&!this.map&&!this.p.dead&&(p_zoom(this)||tn-(R.arK||0)>1200)&&!this.behind?.();if(want)R.arK=tn;R.arWant=want;R.scp=k?[.41*Math.min(1,A)*sz,A,.0016,1]:this.camScp?.()||null;
+  P.draw=function(...a){if(!this.map)step(this);const R=this.R,k=this.sc&&!this.map&&ST[this.p.gun]?1:0,A=R.asp||R.W/R.H;const sz=this.scS=scSize(this.p.z01),tn=performance.now(),want=!k&&!!ST[this.p.gun]&&!!GUNS[this.p.gun].scope&&!this.p.ride&&!this.uav&&!this.map&&!this.p.dead&&(p_zoom(this)||tn-(R.arK||0)>1200)&&!this.behind?.();if(want)R.arK=tn;R.arWant=want;R.scp=k?[.41*Math.min(1,A)*sz,A,.0016,1]:this.camScp?.()||null;
     // the dark edge moves when your eye is not quite behind the glass; the colour of the coating
     if(k){const p=this.p,q=ST[p.gun].s,v=clamp(p.spd/4,0,1);R.sce=[clamp(-p.sx*1.5+Math.sin(p.bob)*.035*v,-.34,.34),-clamp(-p.sy*1.5+p.kick*.11+Math.abs(Math.cos(p.bob))*.03*v,-.34,.34),Math.max(.3,1-(1-clamp(p.z01,0,1))*.55-Math.min(.10,p.kick*.05))];R.scc=q.coatC||(q.coatC=q.coat.split(',').map(v=>v/255))}try{return draw.apply(this,a)}finally{R.scp=null}};
   // the sounds of the Dragunov, and of everything with a silencer on it
@@ -112,7 +120,7 @@ const gunTint=g=>g.gt!==undefined?g.gt||undefined:GCSNIPE[g.gun]&&GCNOW.t||undef
   // the pictures of the crosses, for the Builder (weapons/gun-setup.js). Nothing of this stands in the pause menu
   window.SCOPEPIC={svg,mil};
   // the mission begins with what was put on the weapons in the Builder
-  const{kitOn}=P;P.kitOn=function(...a){const r=kitOn.apply(this,a),T=this.att_=attClean(this.kit_?.att)||{};for(const g in ST){const q=ST[g],id=T[g]?.s||SFIRST[g][0],s=SCOPES.find(s=>s.id===id),z=q.s===s?q.to:id===SFIRST[g][0]?SFIRST[g][1]:Math.sqrt(s.min*s.max);q.s=s;q.z=q.to=clamp(z,s.min,s.max);GUNS[g].zoom=q.z;q.r=T[g]?.r;q.rk=q.r?JSON.stringify(q.r):''}
+  const{kitOn}=P;P.kitOn=function(...a){const r=kitOn.apply(this,a),T=this.att_=attClean(this.kit_?.att)||{};for(const g in ST){const q=ST[g],id=T[g]?.s||SFIRST[g][0],s=SCOPES.find(s=>s.id===id),z=q.s===s?q.to:id===SFIRST[g][0]?SFIRST[g][1]:Math.sqrt(s.min*s.max);q.s=s;q.z=q.to=clamp(z,s.min,s.max);sightOn(g,q);q.r=T[g]?.r;q.rk=q.r?JSON.stringify(q.r):''}
     for(const g in SILZ){const on=T[g]?.q===2;if(!!SIL[g]!==on){SIL[g]=on?1:0;quiet(g,on)}}for(const g in GCSNIPE)SETC[g]=T[g]?.c??-1;return r};
 
   // ---- the Dragunov in the row of weapons: its outline

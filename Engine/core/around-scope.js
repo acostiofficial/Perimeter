@@ -25,7 +25,7 @@ void main(){vec2 u=q*.5+.5;vec4 s=vec4(0);
       gl.disable(gl.CULL_FACE);this.ft.draw(S2,0);this.turfSmall?.(S2);
       // the sky behind it, then the land far away
       if(this.ready(this.pK)){const E=S.env,V=V0;this.uni(this.pK,S2,this.VP);const k=this.pK.u;gl.uniform3f(k.X,V[0],V[4],V[8]);gl.uniform3f(k.Y,V[1],V[5],V[9]);gl.uniform3f(k.Z,V[2],V[6],V[10]);gl.uniform2f(k.tn,1/P[0],1/P[5]);gl.uniform2f(k.of,P[8],P[9]);gl.uniform1f(k.stars,0);this.sky.bind(this.pK,E);gl.uniform1f(k.night,E.night?1:0);gl.uniform1f(k.fl,S.flash||0);gl.uniform3fv(k.bD,S.boltD||[0,1,0]);gl.enable(gl.DEPTH_TEST);gl.depthRange(1,1);gl.bindVertexArray(this.eV);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthRange(.06,1)}
-      this.hor.draw(S2);gl.bindVertexArray(null)}
+      this.hor.draw(S2);if(S.glassN)this.glassParts(S2,to,oN);gl.bindVertexArray(null)}
     catch(e){this.smWhy=String(e?.message||e).slice(0,70);P=null;console.warn('Small view:',e)}
     finally{this.tfS_=null;gl.frontFace(gl.CCW);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.colorMask(true,true,true,true);gl.depthMask(true);gl.depthRange(0,1);gl.bindFramebuffer(gl.FRAMEBUFFER,null);this.reset(this.list);this.list=L0;for(const[q,k,f]of keep){q.f2=q.f;q.k=k;q.f=f}for(const[k,v]of st)this[k]=v;this.ft.set=set;this.sb.L.length=sb;this.oN=oN;this.cN_=cN;this.P=P0;this.VP=VP0;this.pl=pl0;this.W=W0;this.H=H0}
     return P};
