@@ -293,13 +293,6 @@ vec4 ssr(vec3 P,vec3 R,float L,float lod){vec4 q=vec4(0);if(sN.z>.5){int N=qual>
       c=VP*vec4(P+R*h,1);u=c.xy/c.w*.5+.5;float z=lz(textureLod(sD,u,0.).r);if(c.w-z<.7+.030*c.w){vec2 e=min(u,1.-u);float k=smoothstep(0.,.07,min(e.x,e.y))*(1.-smoothstep(.75,1.,h/L));q=vec4(min(textureLod(sC,u,lod).rgb,vec3(14))*k,k);break;}}
     a=t;}}return q;}
 `;
-// SEVERAL THIN BLADES OUT OF ONE STRIP OF GRASS (map/grass.js). A strip begins as a point in the ground and opens upwards like a fan; five blades are cut out of it here, each with its own height, bend and
-// width, a few millimetres wide as in a real meadow. q: from side to side (-t to t) and up (0 to 1); s: chance of the strip, -, half a blade against half the strip; fx: one point of the picture; k: 1 when several pictures are laid over each other.
-// Gives: how much of the point is covered, how high on this blade, from edge to edge (-1 to 1), chance of the blade
-const GRSCUT=`vec4 cut_(vec2 q,vec3 s,float fx,float k){vec4 b=vec4(0);float t=q.y,r,e,u,c,w,h,v;
-${[0,1,2,3,4].map(i=>` r=fract(sin(s.x*91.7+${i}.*17.13)*437.585);e=fract(r*57.31+s.x*13.7);u=t/${i===2?'1.0001':'mix(.48,.97,r)'};if(u<1.){c=${((i+.5)*.4-1).toFixed(2)}*.84*t*(.72+.28*t)+(e-.5)*.26*t*t;w=s.z*(.72+.56*e)*(.62+.38*smoothstep(0.,.25,u))*(1.-pow(u,2.4));h=max(w,fx*.55);v=clamp((h-abs(q.x-c))/fx+.5,0.,1.)*mix(1.,clamp(w/h+.74,0.,1.),k);if(v>b.x)b=vec4(v,u,(q.x-c)/h,e);}`).join('\n')}
- return b;}
-`;
 const FSM=`#version 300 es
 ${COMMON}
 in vec3 wp,wn,op,on;in vec2 uv;in vec4 co,ti;flat in mat3 nm;in float mS_;out vec4 o;uniform float snowy,snA;uniform vec2 mdA;uniform int cam;uniform vec4 du[4];
@@ -453,7 +446,7 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
     if(dd<18.){float bl_=0.;vec2 pm_=mod(pw,61.);for(int i=0;i<4;i++){float an=float(i)*.83+.35,c_=cos(an),s_=sin(an);vec2 r_=vec2(pm_.x*c_-pm_.y*s_,pm_.x*s_+pm_.y*c_);r_.x+=.012*sin(r_.y*23.+float(i));bl_=max(bl_,smoothstep(.60,.92,vn(vec2(r_.x*260.,r_.y*19.)+float(i)*17.3))*(.55+.45*vn(r_*9.+float(i)*5.1)));}
      float n0_=1.-smoothstep(5.,18.,dd);dk_=mix(1.,.54+.42*bl_*(1.-smoothstep(3.,8.,dd))+.18*smoothstep(3.,8.,dd),n0_);tk=mix(tk,min(1.,tk*1.16),n0_);}
 #endif
-    float pa_=textureLod(nA,pw/90.,0.).r,pb_=textureLod(nA,pw/23.+.4,0.).r;A=mix(A,mix(trf_.rgb,trg_.rgb,goldAt(pw,trg_.w,1.-smoothstep(60.,220.,dd))*mix(.45,1.,smoothstep(6.,26.,dd)))*dk_*mix(1.,1.34,smoothstep(12.,45.,dd))*mix(vec3(.74,.80,.80),vec3(1.24,1.12,1.0),smoothstep(.30,.70,pa_*.65+pb_*.35))*clamp(dot(A,vec3(.3,.6,.1))/.085,.85,1.40),tk);}vec3 wallN=vec3(0);
+    float pa_=textureLod(nA,pw/90.,0.).r,pb_=textureLod(nA,pw/23.+.4,0.).r;A=mix(A,mix(trf_.rgb,trg_.rgb,goldAt(pw,trg_.w,1.-smoothstep(60.,220.,dd))*mix(.45,1.,smoothstep(6.,26.,dd)))*dk_*mix(vec3(1.08,1.,.68),vec3(1.),smoothstep(6.,24.,dd))*mix(1.,1.34,smoothstep(12.,45.,dd))*mix(vec3(.74,.80,.80),vec3(1.24,1.12,1.0),smoothstep(.30,.70,pa_*.65+pb_*.35))*clamp(dot(A,vec3(.3,.6,.1))/.085,.85,1.40),tk);}vec3 wallN=vec3(0);
   // cliffs: each of the two wall pictures has its bumps along its own two directions (z and height, x and height)
 #ifdef FAR
   if(false){}
@@ -650,19 +643,17 @@ void main(){float dd=length(eye-wp);vec3 V=normalize(eye-wp),n=co.z>.5?normalize
   if(qual>.5&&bC.w<1.5){sA_=.5;sW_=vec3(.27,.34,.43);sC_=vec3(.62,.86,1.);nR_=n;}
   vec3 c=fogIt(shade(A,n,V,ro,0.,0.,fl?.86:mix(.74,1.,smoothstep(0.,.8,co.x)),wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,0.));}
 #elif defined(GRS)
-// the blades of map/grass.js. co: colour, ti: height on the blade, seen from above, how dark it is at the foot, dry. uv.x: from one edge to the other. op.z above 0: a fan of five blades (cut_)
-${GRSCUT}void main(){float dd=length(eye-wp),fx_=max(length(vec2(dFdx(uv.x),dFdy(uv.x))),1e-4),yb=ti.x;vec3 sx_=dFdx(wp)*dFdx(uv.x)+dFdy(wp)*dFdy(uv.x);vec4 bl_=vec4(1.,ti.x,uv.x,.5);bool fan=op.z>0.;if(fan){bool so_=zU.y>.5;bl_=cut_(uv,op,fx_,so_?1.:0.);if(bl_.x<(so_?.04+.92*fract(ign(gl_FragCoord.xy)+zU.y*.618034):.5))discard;yb=bl_.y;}vec3 V=(eye-wp)/max(dd,1e-3),n=normalize(wn);if(dot(n,V)<0.)n=-n;float y=ti.x,oc=mix(ti.z,1.,smoothstep(0.,.78,y));
+// the blades of map/grass.js. co: colour, ti: height on the blade, seen from above, how dark it is at the foot, dry. uv.x: from one edge to the other
+void main(){float dd=length(eye-wp),fx_=max(length(vec2(dFdx(uv.x),dFdy(uv.x))),1e-4);vec3 V=(eye-wp)/max(dd,1e-3),n=normalize(wn);if(dot(n,V)<0.)n=-n;float y=ti.x,oc=mix(ti.z,1.,pow(clamp(y*1.12,0.,1.),1.5));// deep between the blades it is dark
   if(ti.w>1.5){// a flower: petals round a yellow middle
     float r_=length(uv),pe=dd>9.?.9:.60+.40*abs(cos(atan(uv.y,uv.x)*6.5));if(r_>pe)discard;vec3 A=r_<.30?(ti.w>3.5?vec3(.02,.015,.02):vec3(.62,.36,.03)):co.rgb*(.80+.20*r_);tt_=vec3(1.);mtF_=.5;vec3 c=fogIt(shade(A,normalize(n+vec3(0,.6,0)),V,.75,0.,.35,1.,wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,.04));return;}
   // far away many blades lie in one point: their light becomes that of the meadow
-  vec3 gn=normalize(on);n=normalize(mix(n,gn,mix(.86,.98,co.w)));n=normalize(n+V*max(0.,mix(.10,.02,co.w)-dot(n,V)));
-  vec3 A=co.rgb;
-  if(fan){// every blade a little lighter or darker, greener or yellower than the next; close by a light line along its middle and darker edges
-    float g_=smoothstep(1.,3.,op.z/fx_),m_=abs(bl_.z);A*=(.72+.56*bl_.w)*mix(.84,1.12,yb);A=mix(A,A*vec3(1.18,1.02,.76),.5*step(.70,fract(bl_.w*7.3)));A*=1.+g_*(.15*(1.-smoothstep(0.,.24,m_))-.17*smoothstep(.45,1.,m_));n=normalize(n+sx_*inversesqrt(max(dot(sx_,sx_),1e-20))*bl_.z*.35*g_);}
-  else A*=mix(.80,1.06,smoothstep(0.,.45,abs(uv.x)+smoothstep(4.,9.,dd)));tt_=mix(vec3(1.),A/max(max(A.r,A.g),1e-4)*1.2,.8);float tr=.78*smoothstep(.22,.92,mix(y,yb,.5))*(1.-.55*co.w);oc=mix(oc,1.,co.w*.45);
+  vec3 gn=normalize(on);n=normalize(mix(n,gn,mix(.55,.97,co.w)));n=normalize(n+V*max(0.,mix(.10,.02,co.w)-dot(n,V)));
+  // close by a leaf has a light line along its middle, fine veins and darker edges
+  vec3 A=co.rgb;{float g_=smoothstep(1.2,3.5,1./fx_),m_=abs(uv.x);A*=1.+g_*(.15*(1.-smoothstep(0.,.20,m_))-.16*smoothstep(.55,1.,m_)+.05*sin(uv.x*19.));}tt_=mix(vec3(1.),A/max(max(A.r,A.g),1e-4)*1.2,.8);float tr=.78*smoothstep(.22,.92,y)*(1.-.55*co.w);oc=mix(oc,1.,co.w*.45);
   if(snowy>0.){float k=snowy*smoothstep(.45,.95,y+(vn(wp.xz*5.)-.5)*.5)*(.35+.4*snA);A=mix(A,vec3(.80,.85,.90),k);}
   if(wet>0.){float l=dot(A,vec3(.3,.6,.1));A=mix(A,l*vec3(.80,1.10,.42),.50*wet*clamp(ti.w,0.,1.))*mix(1.,.74,wet);}
-  mtF_=.16;vec3 c=fogIt(shade(A,n,V,mix(.82,.62,y*(1.-smoothstep(6.,18.,dd))),0.,tr,oc,wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,.04));}
+  mtF_=.16;vec3 c=fogIt(shade(A,n,V,mix(.82,.52,y*(1.-smoothstep(6.,18.,dd))),0.,tr,oc,wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,.04));}
 #elif defined(FOL)
 void main(){int id=int(co.a*255.+.5)-1;bool pk=id>39,nd_=id==21||id==41,bk_=id==40||id==42;int ly=pk?id-40:id;vec2 uv_=id==41?clamp(uv,.002,.998):uv;vec4 a=texture(tA,vec3(uv_,ly),lb_);if(pk)a.rgb*=a.rgb;float dd=length(eye-wp),pd_=0.;vec3 fg_=cross(dFdx(wp),dFdy(wp));fg_*=(fg_.y<0.?-1.:1.)*inversesqrt(max(dot(fg_,fg_),1e-28));if(nd_&&snowy>0.&&qual>.5&&dd<70.)pd_=snowy*smoothstep(.34-.16*snA,.60-.16*snA,vn(wp.xz*2.3+wp.y*.7)*.40+vn(wp.xz*9.+wp.y*6.)*.14+fg_.y*.42)*step(0.,dot(fg_,eye-wp))*smoothstep(.10,.34,textureLod(tA,vec3(uv_,ly),id==41?5.5:4.5).a);{float av_=a.a+pd_*(.30+.25*snA);if(!nd_&&!bk_&&id!=22&&id!=43)av_*=mix(smoothstep(.03,.25,abs(dot(fg_,(eye-wp)/max(dd,.01)))),1.,smoothstep(45.,90.,dd));float cu_=pk?mix(.42,.22,smoothstep(8.,55.,dd)):mix(.45,.28,smoothstep(20.,90.,dd));/* how much of the pixel the leaf covers: over a few pictures its edge becomes soft */if(zU.y>.5&&nat_>.5?(av_-cu_)/clamp(fwidth(av_),.03,.6)+.5<.04+.92*fract(ign(gl_FragCoord.xy)+zU.y*.618034):av_<cu_)discard;}if((id==22||id==43)&&dd>1.){vec3 e_=(eye-wp)/dd;float u_=smoothstep(.40,.80,e_.y);if(u_>0.&&a.a*mix(1.,smoothstep(.06,.40,abs(dot(fg_,e_))),u_)<.24)discard;}if(dd<1.2&&ign(gl_FragCoord.xy)>smoothstep(.45,1.2,dd))discard;vec3 V=normalize(eye-wp),n=normalize(wn);
   // the length of the normal says how deep inside the crown this leaf hangs: .4 near the trunk, 1 outside

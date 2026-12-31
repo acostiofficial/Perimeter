@@ -2,8 +2,8 @@
 // AT LEAST 30 PICTURES A SECOND, whatever quality, resolution or graphics way is chosen. In a mission the real time of a picture is watched. When it stays above a thirtieth of a second,
 // the most expensive things you see least are made cheaper, one step at a time; when there is time to spare for a while, they come back. The step is remembered for the next start
 //        step:        0   1    2    3    4    5
-const KEEP={k:0,key:'keep30c',bad:0,okT:0,at:0,upAt:0,w:12,px:1,
-  B:[1,.94,.88,.82,.77,.72],/* blades of grass in a tuft */W:[1,1.02,1.04,1.06,1.08,1.10],/* and how broad their clumps are */T:[1,1,1,.95,.91,.87],/* tufts */
+const KEEP={k:0,key:'keep30d',bad:0,okT:0,at:0,upAt:0,w:12,px:1,
+  B:[1,.93,.86,.80,.74,.68],/* blades of grass in a tuft */W:[1,1.01,1.02,1.03,1.04,1.05],/* and how broad their clumps are */T:[1,1,1,.95,.91,.87],/* tufts */
   PF:[1,1,1,.95,.90,.85],/* points that are drawn, with Film */PX:[1,.90,.78,.66,.55,.46],/* and without it */F:[1,1,1,.92,.84,.76],/* how far one sees things */
   get on(){return this.o??(this.o=LS.get('keep30on')!==0)},set on(v){this.o=!!v;LS.set('keep30on',v?1:0);if(!v)this.k=0;this.px=1},
   who(){return(GCARD.backend||'')+'/'+(typeof A!=='undefined'&&A?A.gq:0)},
@@ -21,7 +21,7 @@ const KEEP={k:0,key:'keep30c',bad:0,okT:0,at:0,upAt:0,w:12,px:1,
   P.perfTick=function(ms){const o=$('perfMonitor'),b=this.perf?.at;perfTick.call(this,ms);if(!o.hidden&&this.perf?.at!==b&&o.textContent&&this.play&&KEEP.on&&KEEP.k)o.textContent+=' \u00B7 keep 30: step '+KEEP.k};
   R_.drawOf=function(...a){const s=drawOf.apply(this,a),k=this.compat?1:KEEP.points(!!this.filmWant?.());if(k>=1)return s;const q=Math.sqrt(k);return s.map(v=>Math.max(16,Math.round(v*q/2)*2))};
   GFX.far=function(){return far.call(this)*(KEEP.live()?KEEP.F[KEEP.k]:1)};
-  W.grass=function(o){grass.call(this,o);const q=this.R.tf_;if(!q)return;/* Vulkan is given a thicker meadow than DirectX and OpenGL */if(!otherWay()&&!LITE.on)q.blades=(q.blades||1)*1.6;
+  W.grass=function(o){grass.call(this,o);const q=this.R.tf_;if(!q)return;/* Vulkan is given a thicker meadow than DirectX and OpenGL */if(!otherWay()&&!LITE.on)q.blades=(q.blades||1)*1.12;
     if(o.play){const k=KEEP.on?KEEP.k:0;if(k){q.blades=(q.blades||1)*KEEP.B[k];q.wide=(q.wide||1)*KEEP.W[k];q.dens*=KEEP.T[k]}}
     // the Builder: fewer blades while the view moves, all of them as soon as it stands still
     else if(!this.R.still){q.blades=(q.blades||1)*.8;q.wide=(q.wide||1)*1.05}};

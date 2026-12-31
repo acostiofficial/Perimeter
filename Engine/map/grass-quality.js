@@ -1,12 +1,12 @@
 "use strict";
 // HOW MUCH GRASS (Graphics Configuration: Grass). Half: about half of the blades, a little broader, so the ground looks just as green. Low: a quarter, only near you. Off: none
-const GRASSQ={N:['Off','Low','Half','Full'],/* how many tufts, how far, how broad, how many blades in each */K:[null,[.92,.68,1.12,.62],[1,.90,1.05,.82],[1,1,1,1]],/* DirectX and OpenGL have a choice of their own, and begin without grass: the card has stopped there while it was drawing it */get key(){return otherWay()?'grassq2':'grassq'},get i(){const k=this.key;if(this.k!==k){this.k=k;const v=LS.get(k);this.v=v==null?otherWay()?0:2:Math.round(clamp(+v||0,0,3))}return this.v},set i(v){this.k=this.key;this.v=v;LS.set(this.k,v)}};
+const GRASSQ={N:['Off','Low','Half','Full'],/* how many tufts, how far, how broad, how many blades in each */K:[null,[.95,.68,1.10,.56],[1,.90,1.04,.80],[1,1,1,1]],/* DirectX and OpenGL have a choice of their own, and begin without grass: the card has stopped there while it was drawing it */get key(){return otherWay()?'grassq2':'grassq'},get i(){const k=this.key;if(this.k!==k){this.k=k;const v=LS.get(k);this.v=v==null?otherWay()?0:2:Math.round(clamp(+v||0,0,3))}return this.v},set i(v){this.k=this.key;this.v=v;LS.set(this.k,v)}};
 {const W=World.prototype,{grass}=W,Q=TFQ.map(q=>[...q]);W.grass=function(o){const k=GRASSQ.K[GRASSQ.i];if(!k){this.R.tf_=null;return}
     // the distance is lowered before the squares are looked through, so fewer of them are made as well
     TFQ.forEach((q,i)=>q[0]=Q[i][0]*k[1]);try{grass.call(this,o)}finally{TFQ.forEach((q,i)=>q[0]=Q[i][0])}const q=this.R.tf_;if(q){q.dens*=k[0];q.wide=k[2];q.blades=k[3]}};
   // THE GROUND UNDER IT is green too, in the colour of the blades at their foot: short grass, moss and shade, no bare earth between the tufts
   // the colours of the meadow in the order of THEMES: green, gold, how much of the land is golden. What you see from some way off, in full light
-  const PAL={0:[[.080,.142,.025],[.222,.176,.062],.27],3:[[.083,.155,.027],[.182,.176,.052],.10],4:[[.088,.114,.028],[.285,.176,.054],.60]};
+  const PAL={0:[[.078,.138,.023],[.215,.176,.060],.13],3:[[.080,.150,.025],[.182,.176,.052],.06],4:[[.088,.114,.028],[.285,.176,.054],.60]};
   const R=Renderer.prototype,{uni}=R;R.uni=function(p,S,...a){uni.call(this,p,S,...a);const u=p.u,E=S.env;if(u.trf_||u.tfT||u.trg_){const gl=this.gl,w=this.wld,q=w&&GRASSQ.i>0&&THEMES[w.M.theme].kind===0&&E.g3&&PAL[w.M.theme],m=1-.20*(E.wet||0),k=q?clamp(E.grass,0,1)*.92:0,G=q?q[0].map(v=>v*m):[0,0,0],Y=q?q[1].map(v=>v*m):[0,0,0];
       // the ground makes its colour a little lighter with the distance (GROUND in materials/shaders.js), here that is taken off again
       if(u.trf_)gl.uniform4f(u.trf_,...G.map(v=>v/1.70),k);if(u.trg_)gl.uniform4f(u.trg_,...Y.map(v=>v/1.70),q?q[2]:0);if(u.tfT)gl.uniform4f(u.tfT,...G,q?1:0);if(u.tfY)gl.uniform4f(u.tfY,...Y,q?q[2]:0)}

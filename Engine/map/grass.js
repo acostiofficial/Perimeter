@@ -28,11 +28,11 @@ Object.assign(World.prototype,{
     const L=[];for(const o of this.near(mx,mz)){if(o._gone||o._rv||o.sg!==undefined&&o.g)continue;const t=TYPES[o.t];if(!t||!t.bb||t.tree||t.nat||t.line||t.cat===4||play&&t.drive)continue;const s=o.s||1;if(Math.hypot(o.x-mx,o.z-mz)>(t.rad||9)*s+TFC)continue;L.push([o,t,s])}
     const way=!!this.wayAt(mx,mz,6.6,false),crop=CARP.on&&!(E.snowy>0),wet=!!M.W?.size,cap=T.snow?T.snow-70-PLACE.y:9e9,mown=(this.mown||[]).filter(m=>Math.hypot(m[0]-mx,m[1]-mz)<m[2]+6),wood=th===1?0:sstep(.44,.60,woodAt(mx,mz)),u0=hash(A*1.31+.7,B*2.17+.3),v0=hash(A*2.71+.9,B*1.19+.1);
     for(let i=0;i<lim;i++){const rank=(i+.5)/TFN;if(!(i%(TFN/8)))C[i/(TFN/8)]=n;const x=x0+(u0+i*.7548776662)%1*TFC,z=z0+(v0+i*.5698402910)%1*TFC;
-      if(!detailAllowed(M,x,z))continue;const p=this.paintAt(x,z);if(p>1)continue;if(way&&(this.wayAt(x,z,.35,false)||this.inNode(x,z))&&this.lidAt(x,z)===null)continue;const rim=way?this.wayAt(x,z,.95,false)?2:this.wayAt(x,z,2.1,false)?1:0:0;if(rim===2&&hash(x*5.3+.7,z*6.1+.2)<.45)continue;
+      if(!detailAllowed(M,x,z))continue;const p=this.paintAt(x,z);if(p>1)continue;if(way&&(this.wayAt(x,z,.35,false)||this.inNode(x,z))&&this.lidAt(x,z)===null)continue;const rim=way?this.wayAt(x,z,.95,false)?2:this.wayAt(x,z,2.1,false)?1:0:0;if(rim===2&&hash(x*5.3+.7,z*6.1+.2)<.15)continue;
       let w,k,s,m=0;const r=hash(x*3.7+1.1,z*2.9+.4),q=hash(x*1.9+.2,z*4.3+.8),f=crop&&this.field(x,z);
       if(f){m=this.cropAt(x,z);if(!m)continue;k=m===1?8:7;w=.95;s=(m===1?1.15:.72)*(.85+.3*r)}
-      else{const a=lnoise(x/7.3+3,z/7.3+9)*.62+lnoise(x/2.1+31,z/2.1+5)*.38,h=lnoise(x/15+61,z/15+17)*.7+lnoise(x/4+7,z/4+43)*.3;w=(.92+.08*sstep(.24,.47,a))*(1-.28*wood)*g*(p?.12:1);const tall=h+(r-.5)*.22>.60,l=K[tall?1:0];k=l[Math.floor(q*l.length*.9999)];s=(tall?.70+.36*(r*7.3%1):.72+.42*(r*7.3%1))*TFH[k];const r2=r*31.7%1,low=lnoise(x/9+17,z/9+71),hi=h+(r2-.5)*.10;s*=hi>.69?lerp(1.45,2.35,sstep(.69,.80,hi)*(.55+.45*r2)):!tall&&low<.37?.58+.32*r2:r2<.16?.58+.9*r2:r2>.95?1.55:.86+.34*r2}
-      if(rim)s*=rim>1?.30+.14*r:.52+.22*r;if(rank>=w)continue;
+      else{const a=lnoise(x/7.3+3,z/7.3+9)*.62+lnoise(x/2.1+31,z/2.1+5)*.38,h=lnoise(x/15+61,z/15+17)*.7+lnoise(x/4+7,z/4+43)*.3;w=(.92+.08*sstep(.24,.47,a))*(1-.10*wood)*g*(p?.12:1);const tall=h+(r-.5)*.22>.60,l=K[tall?1:0];k=l[Math.floor(q*l.length*.9999)];s=(tall?.70+.36*(r*7.3%1):.72+.42*(r*7.3%1))*TFH[k];const r2=r*31.7%1,low=lnoise(x/9+17,z/9+71),hi=h+(r2-.5)*.10;s*=hi>.69?lerp(1.45,2.35,sstep(.69,.80,hi)*(.55+.45*r2)):!tall&&low<.37?.58+.32*r2:r2<.16?.58+.9*r2:r2>.95?1.55:.86+.34*r2}
+      if(rim)s*=rim>1?.52+.20*r:.74+.22*r;if(rank>=w)continue;
       const y=this.topY(x,z),nx=(this.topY(x+.5,z)-y)*2,nz=(this.topY(x,z+.5)-y)*2,sl=nx*nx+nz*nz;if(sl>1.1||sl>.45&&r<(sl-.45)*1.5)continue;if(y>cap-r*120)continue;
       if(CARP.on&&CARP.bare(x+PLACE.x,z+PLACE.z)||wet&&(this.wetAt(x,z)||this.water(x,z)>y-.05)||this.onSpan(x,z,true))continue;
       let no=false;for(const c of mown)if(Math.hypot(c[0]-x,c[1]-z)<c[2]*(.75+.4*r)){no=true;break}if(no)continue;
@@ -61,10 +61,11 @@ const tuftSlot=(a,b)=>((b%TFP+TFP)%TFP)*TFP+(a%TFP+TFP)%TFP;
 // in play a square stays as it is; a new mission or season makes all of them new
 for(const k of['load','setEnv']){const f=World.prototype[k];World.prototype[k]=function(...a){this.tfv=(this.tfv||0)+1;return f.apply(this,a)}}}
 
-// ---- BLADES. Every tuft is a handful of real blades of grass, worked out on the card: no picture, no cards. A strip begins as a point in the ground, opens
-// upwards like a fan and bends under its own weight; five thin blades are cut out of it. Each strip has its own place, height, bend, direction and colour. Up to 4 metres a tuft has 92 strips of five triangles, up to 10 metres 62 of three; these tufts
-// are picked one by one in every picture. Farther away whole squares are drawn, with 22 strips of one triangle. There are fewer and broader ones the farther away, so the meadow stays as thick. The colours of dry blades are those of the meadow in TerrainGenerator of three.js r188 (MIT License, see core/steady.js)
-const BLADES=[[92,3,4.2],[62,2,10],[22,1,1e9]],bladeV=n=>(n-1)*6+3;// strips in a tuft (five thin blades are cut out of each, GRSCUT in materials/shaders.js), pieces of a blade, up to how many metres
+// ---- BLADES. Every tuft is a handful of real blades of grass, worked out on the card: no picture, no cards. A blade is a leaf about sixteen times as long as wide,
+// broadest a little above the ground, that bends under its own weight and ends in a long point. Half of them are short turf that covers the ground, the others stand in clumps above it. Clumps, rounded leaves, the dark foot and the light tip
+// follow what the talk about the grass of Ghost of Tsushima (E. Wohllaib, GDC 2021) and Quick_Grass by SimonDev (MIT License) show; the code is our own. Up to 4 metres a tuft has 250 blades of five triangles, up to 10 metres 140 of three; these tufts
+// are picked one by one in every picture. Farther away whole squares are drawn, with 40 blades of one triangle. There are fewer and broader ones the farther away, so the meadow stays as thick. The colours of dry blades are those of the meadow in TerrainGenerator of three.js r188 (MIT License, see core/steady.js)
+const BLADES=[[250,3,4.2],[140,2,10],[40,1,1e9]],bladeV=n=>(n-1)*6+3;// blades in a tuft, pieces of a blade, up to how many metres
 // for each of the nine kinds: width at the foot (metres), how far it bends, how far the tuft spreads against its height, part of the blades that are dry; ears: 1 blades that end in one
 const BLADEK=[[.0100,.50,1.15,.03],[.0092,.55,1.35,.03],[.0098,.46,.95,.02],[.0066,.40,.75,.22],[.0082,.50,.90,.28],[.0118,.62,.85,.02],[.0096,.50,1.00,.03],[.0110,.56,.75,.04],[.0072,.36,.65,.75]];
 const VSTF=`#version 300 es
@@ -80,25 +81,23 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
   for(int i=0;i<4;i++)if(bN[i].w>0.&&distance(a.xz,bN[i].xy)<bN[i].z)g=0.;
   if(d<tfC)g=0.;// drawn one by one already
   // how many blades stand here: 170 beside you, 100 at 4 metres, 38 at 10, 12 far away. The last one grows in
-  float n_=(d<4.2?mix(92.,62.,smoothstep(1.5,4.2,d)):d<10.?mix(62.,22.,(d-4.2)/5.8):mix(mix(22.,10.,clamp((d-10.)/28.,0.,1.)),5.,clamp((d-38.)/32.,0.,1.)))*tfB1,in_=clamp(n_-float(bi),0.,1.);
+  float n_=(d<4.2?mix(250.,140.,smoothstep(1.5,4.2,d)):d<10.?mix(140.,40.,(d-4.2)/5.8):mix(mix(40.,14.,clamp((d-10.)/28.,0.,1.)),6.,clamp((d-38.)/32.,0.,1.)))*tfB1,in_=clamp(n_-float(bi),0.,1.);
   wp=wn=op=on=vec3(0);uv=vec2(0);co=ti=vec4(0);nm=mat3(1);gl_Position=vec4(2,2,2,1);
   if(g>.02&&in_>.02){vec4 K=tfK[k];vec2 sd=a.xz*17.31+vec2(float(bi)*3.17,float(bi)*7.91);float h1=r1(sd),h2=r1(sd+19.7),h3=r1(sd+41.3),h4=r1(sd+67.9),h5=r1(sd+83.1),T1=fract(a.x*7.31+a.z*3.17),T2=fract(a.x*2.13+a.z*9.71),lie=1.;
     // vehicles, people who fell and weapons on the ground press it down
     for(int i=0;i<20;i++){if(i>=tfN)break;vec2 q=a.xz-tfA[i].xy,l=vec2(q.x*tfB[i].y+q.y*tfB[i].x,q.x*tfB[i].x-q.y*tfB[i].y);if(abs(l.x)<tfA[i].z+.12&&abs(l.y)<tfA[i].w+.12)lie=min(lie,.10+tfB[i].z*.5);}
-    float z=a.w*(b.w>.5?1.:tfR.w),gd_=tfT.w>0.&&b.w<.5?goldAt(a.xz,tfY.w,1.)*smoothstep(.30,.62,a.w):0.,cl_=smoothstep(.32,.68,textureLod(nA,a.xz/47.+.77,0.).r*.55+textureLod(nA,a.xz/11.+.31,0.).r*.45),hm_=tfT.w>0.&&b.w<.5?mix(.50,1.28,cl_)*mix(.80,1.22,gd_):1.,H=max(tfH[k]*z*hm_,.05),rd=max(.27,min(H*K.z,.40))*tfG,q0=sqrt(h1),an=h2*6.2832;vec2 at=vec2(cos(an),sin(an))*q0*rd;
+    float z=a.w*(b.w>.5?1.:tfR.w),gd_=tfT.w>0.&&b.w<.5?goldAt(a.xz,tfY.w,1.)*smoothstep(.30,.62,a.w):0.,cl_=smoothstep(.32,.68,textureLod(nA,a.xz/47.+.77,0.).r*.55+textureLod(nA,a.xz/11.+.31,0.).r*.45),hm_=tfT.w>0.&&b.w<.5?mix(.50,1.28,cl_)*mix(.80,1.22,gd_):1.,H=max(tfH[k]*z*hm_,.05),rd=max(.27,min(H*K.z,.40))*tfG*(fract(h5*7.7+h1*3.1)<.50?1.15:.58),q0=sqrt(h1),an=h2*6.2832;vec2 at=vec2(cos(an),sin(an))*q0*rd;
     // the blades are nearly as tall as each other, so they make one thick layer, and now and then a thin stem stands out above all
-    float sr_=fract(h5*7.7+h1*3.1),sv_=sr_<.42?mix(.26,.62,sr_*2.4):sr_<.88?mix(.66,1.10,(sr_-.42)*2.17):1.42;
-    float stem=h4>mix(.988,.945,gd_)||(k==3||k==8)&&h4>.80?1.:0.,h=H*1.28*mix(.62+.56*h3,1.20+.35*h3,stem)*mix(1.,sv_,smoothstep(26.,12.,d))*(1.-.08*q0)*mix(.35,1.,g)*in_;
+    float sr_=fract(h5*7.7+h1*3.1),sv_=sr_<.50?mix(.34,.60,sr_*2.):sr_<.90?mix(.66,1.08,(sr_-.50)*2.5):1.30;
+    float stem=h4>mix(.988,.945,gd_)||(k==3||k==8)&&h4>.80?1.:0.,h=H*1.22*mix(.62+.56*h3,1.20+.35*h3,stem)*mix(1.,sv_,smoothstep(26.,12.,d))*(1.-.08*q0)*mix(.35,1.,g)*in_;
     // corner of the strip
     int rows=(tfS-1)*6;float ro,sx;if(j<rows){int q=j/6,c=j-q*6;ro=float(q+(c==2||c==4||c==5?1:0));sx=c==0||c==2||c==5?-1.:1.;}else{int c=j-rows;ro=float(tfS-1+(c==2?1:0));sx=c==0?-1.:c==1?1.:0.;}
     float t=ro/float(tfS);t=mix(t,sqrt(t),.15);
     // where it leans: outwards from the tuft and a little in any direction; more when it is pressed down
-    float ln=(an+(h5-.5)*3.4),bd=mix(K.y*(.20+1.0*h4*h4),.22,stem)+(1.-lie)*2.2;vec2 L=vec2(cos(ln),sin(ln));
+    float ln=(an+(h5-.5)*2.6),bd=mix(K.y*(.40+1.15*h4*h4+(sr_<.50?.55:0.)),.22,stem)+(1.-lie)*2.2;vec2 L=vec2(cos(ln),sin(ln));
     // a flower instead of the first blade: a stem, and a small disc (its last triangle) that looks up and a little towards you
     bool flw=bi==0&&tfF>0.&&b.w<.5&&T1>mix(1.,.56,smoothstep(.47,.64,textureLod(nA,a.xz/83.+.3,0.).r)*tfF),head=flw&&j>=rows;if(flw){h=H*(1.16+.34*h3)+.05;bd*=.35;t=head?1.:ro/float(max(tfS-1,1));}
-    // all others are a fan: a point in the ground, open at the top
-    bool fan=!flw&&stem<.5;if(fan){t=(float(tfS)-ro)/float(tfS);t=mix(t,sqrt(t),.15);}
-    if(b.w<.5){float ca_=(stem>.5||flw?.92:.70)*max(tfR.w,.35);h/=pow(1.+pow(h/ca_,3.),.3333);}
+    if(b.w<.5){float ca_=(stem>.5||flw?.66:.46)*max(tfR.w,.35);h/=pow(1.+pow(h/ca_,3.),.3333);}
     float w_=min(wnd.z,1.9),gg=gust(a.xz+at,time),ph=a.x*1.3+a.z*1.7+h2*5.;
     vec2 o=L*bd+wnd.xy*(w_*(.10+.52*gg)+(.04+.08*w_)*sin(time*(2.1+w_)+ph))+vec2(-wnd.y,wnd.x)*(.03+.10*w_*gg)*sin(time*3.3+ph*1.4)+pushed(a.xz)*1.1;
     // somebody walks through it (map/grass-walk.js): it goes aside and forwards, and swings back behind him
@@ -110,18 +109,18 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
     vec3 p=2.*(1.-t)*t*mid+t*t*tip,tg=normalize(2.*(1.-t)*mid+2.*t*(tip-mid)+vec3(0,1e-4,0));
     // the flat side turns partly towards you, so no blade is only a line; never thinner than the point of the picture
     vec3 V=normalize(eye-a.xyz),face=vec3(cos(h5*6.2832),0.,sin(h5*6.2832)),sv=normalize(cross(V,tg)+1e-5),sf=normalize(cross(face,tg)+vec3(1e-5));if(dot(sf,sv)<0.)sf=-sf;vec3 sd_=normalize(mix(sf,sv,mix(.38,.85,smoothstep(3.,16.,d))));
-    float wd=K.x*(.70+.60*h1)*pow(170./min(n_,170.),.74)*1.10*mix(1.,tfG,.8)*mix(.75,1.15,h3),ear=stem,pr=mix(.82,1.,smoothstep(0.,.25,t))*(1.-pow(t,2.2)*.80);if(stem>.5){wd=K.x*.34;pr=mix(1.,1.9,smoothstep(.62,.80,t));}if(sx==0.)pr=0.;wd*=1.+tp*(sr_<.32?1.1:.30);wd=max(wd,d*tfP*1.05);
-    if(flw){wd=max(.0032,d*tfP*.6);pr=1.;}if(fan){wd=K.x*7.6*(.80+.50*h1)*mix(1.,tfG,.5)*pow(56./min(n_,56.),.62);wd=max(min(wd,h*mix(.55,1.1,smoothstep(6.,14.,d))+.02),d*tfP*3.4)*(1.+tp*.5);pr=t;}if(!head)p+=sd_*sx*wd*pr*.5;p.xz+=at;p.y+=b.y*p.x+b.z*p.z-tfR.z-.012;p.y=max(p.y,b.y*p.x+b.z*p.z-tfR.z+mix(-.02,.012+.035*h5,smoothstep(0.,.30,t)));
-    vec4 w=vec4(a.xyz+p,1);wp=w.xyz;vec3 fn=normalize(cross(sd_,tg));if(dot(fn,V)<0.)fn=-fn;wn=normalize(fn+sd_*sx*(fan?.15:.45)+vec3(at.x,0.,at.y)/rd*.55);op=vec3(fract(h2*7.31+h5*3.17),t,fan?clamp(K.x*.46*(.80+.40*h5)/wd,.012,.30):0.);on=vec3(0,1,0);uv=vec2(fan?sx*t:sx,t);int q=b.w>.5?8+int(b.w+.5):k;
+    float wd=clamp(h*.062,.0060,.0118)*K.x*100.*(.80+.40*h1)*pow(170./min(n_,170.),.64)*mix(1.,tfG,.6),ear=stem,pr=mix(.70,1.,smoothstep(0.,.32,t))*(1.-pow(t,2.4)*.84);if(stem>.5){wd=K.x*.34;pr=mix(1.,1.9,smoothstep(.62,.80,t));}if(sx==0.)pr=0.;wd*=1.+tp*(sr_<.32?1.1:.30);wd=max(wd,d*tfP*1.05);
+    if(flw){wd=max(.0032,d*tfP*.6);pr=1.;}if(!head)p+=sd_*sx*wd*pr*.5;p.xz+=at;p.y+=b.y*p.x+b.z*p.z-tfR.z-.012;p.y=max(p.y,b.y*p.x+b.z*p.z-tfR.z+mix(-.02,.012+.035*h5,smoothstep(0.,.30,t)));
+    vec4 w=vec4(a.xyz+p,1);wp=w.xyz;vec3 fn=normalize(cross(sd_,tg));if(dot(fn,V)<0.)fn=-fn;wn=normalize(fn+sd_*sx*.62+vec3(at.x,0.,at.y)/rd*.55);op=vec3(0,t,0);on=vec3(0,1,0);uv=vec2(sx,t);int q=b.w>.5?8+int(b.w+.5):k;
     // colour: green blades are deep green at the foot and bright yellow-green at the tip; the season, the tuft and every blade change that a little. Dry ones among them
     vec3 C=tfM[q]*(.90+.20*T2)*(.80+.36*h5);float lm=dot(C,vec3(.3,.6,.1)),gr_=smoothstep(.92,1.12,C.g/max(C.r,1e-3)),dry=step(h2*.999,b.w>.5?0.:K.w)*(.45+.45*h3),up_=smoothstep(.05,.95,t),pt_=smoothstep(.30,.70,textureLod(nA,a.xz/90.,0.).r*.65+textureLod(nA,a.xz/23.+.4,0.).r*.35);C*=mix(vec3(.74,.80,.80),vec3(1.24,1.12,1.0),pt_);lm=dot(C,vec3(.3,.6,.1));vec3 G=mix(vec3(.26,1.50,.02),vec3(.72,1.30,.02)+vec3(.20,0.,0.)*(h1-.5),up_)*lm*mix(.36,1.06,up_);C=mix(C*mix(.60,1.12,up_),G,.92*gr_);C=mix(C,mix(vec3(1.22,.98,.44),vec3(1.38,.94,.48),h1)*lm*.80,dry);if(ear>.5)C=mix(C,lm*vec3(1.12,.94,.50),smoothstep(.45,.7,t));
     // THE COLOURS OF A MEADOW. Green and gold are those the ground is painted with (tfT, tfY: map/grass-quality.js), so both lie in one colour. Every blade is one or the other, by chance and by the place;
     // dark at the foot, clear in the middle, light at the tip; each tuft a little yellower or bluer, each blade lighter or darker than the next. Far away all of it melts into the ground
-    float fe_=smoothstep(5.,34.,d);if(tfT.w>0.&&b.w<.5){float gb_=smoothstep(.36,.64,gd_*.92+(h2-.5)*1.15),v_=(.70+.60*h5)*mix(.84,1.14,cl_);vec3 hu_=mix(vec3(.80,.98,1.05),vec3(1.24,1.06,.85),T2),gr=tfT.rgb*hu_,go=tfY.rgb*mix(vec3(.90,.96,.95),vec3(1.10,1.03,1.05),T1);
-      vec3 cg=mix(gr*vec3(.20,.30,.24),gr*vec3(1.42,1.30,.90),smoothstep(.04,.92,t)),cd=mix(mix(gr*.26,go*.30,.45),go*vec3(1.42,1.36,1.28),smoothstep(.05,.88,t));if(ear>.5)cd=mix(cd,go*vec3(1.75,1.62,1.45),smoothstep(.55,.75,t));
-      C=mix(cg,cd,max(gb_,ear*.8))*v_;vec3 fl_=mix(gr,go,gd_)*mix(.74,1.14,smoothstep(.1,.9,t))*mix(1.,v_,.45);C=mix(C,fl_,fe_*.85)*mix(vec3(.80,.86,.86),vec3(1.18,1.08,1.0),pt_)*mix(.84,.95,smoothstep(12.,45.,d));dry=gb_*.5;}
+    float fe_=smoothstep(5.,34.,d);if(tfT.w>0.&&b.w<.5){float gb_=smoothstep(.36,.64,gd_*.92+(h2-.5)*1.02),v_=(.70+.60*h5)*mix(.84,1.14,cl_);vec3 hu_=mix(vec3(.80,.98,1.05),vec3(1.24,1.06,.85),T2),gr=tfT.rgb*hu_,go=tfY.rgb*mix(vec3(.90,.96,.95),vec3(1.10,1.03,1.05),T1);
+      float up2_=pow(t,1.6);vec3 cg=mix(gr*vec3(.14,.22,.15),gr*vec3(1.58,1.42,.92),up2_),cd=mix(mix(gr*.18,go*.22,.45),go*vec3(1.46,1.38,1.26),up2_);if(ear>.5)cd=mix(cd,go*vec3(1.75,1.62,1.45),smoothstep(.55,.75,t));
+      C=mix(cg,cd,max(gb_,ear*.8))*v_;vec3 fl_=mix(gr,go,gd_)*mix(.55,1.14,smoothstep(.1,.9,t))*mix(1.,v_,.45);C=mix(C,fl_,fe_*.85)*mix(vec3(.80,.86,.86),vec3(1.18,1.08,1.0),pt_)*mix(.84,.95,smoothstep(12.,45.,d));dry=gb_*.5;}
     on=normalize(vec3(-b.y,1.,-b.z));
-    co=vec4(mix(mix(tfE,C,.90),C,smoothstep(0.,.30,t))*(1.+.20*gg*min(w_,1.)*t*(1.-.6*fe_)),fe_);ti=vec4(t,tp,mix(.30,.52,q0),dry);
+    co=vec4(mix(mix(tfE,C,.90),C,smoothstep(0.,.30,t))*(1.+.20*gg*min(w_,1.)*t*(1.-.6*fe_)),fe_);ti=vec4(t,tp,mix(.17,.36,q0),dry);
     if(head){int c=j-rows;vec2 z_=c==0?vec2(-1.732,-1.):c==1?vec2(1.732,-1.):vec2(0.,2.);vec3 up=normalize(vec3(b.y*-1.+L.x*.35,1.,-b.z+L.y*.35)+V*.75),xx=normalize(cross(vec3(0,0,1.001),up)),yy=cross(up,xx);float fk_=max(fract(T2*.35+textureLod(nA,a.xz/61.+.7,0.).r*2.6),tfF<.5?.55:0.),sz=max((fk_<.24?.026:.019)*(.8+.5*h5),d*tfP*1.25);wp+=(xx*z_.x+yy*z_.y)*sz;w=vec4(wp,1);wn=up;uv=z_;co=vec4(fk_<.24?vec3(.52,.060,.040):fk_<.48?vec3(.14,.17,.44):fk_<.72?vec3(.66,.49,.090):vec3(.70,.69,.64),0.);ti=vec4(1.,0.,1.,fk_<.24?4.:2.);}
     gl_Position=VP*w;}
 }`;
@@ -140,7 +139,7 @@ Object.assign(Renderer.prototype,{
     gl.uniform1f(u.tfB1,nq);{const M=this.wld?.M,th=M?M.theme:1;gl.uniform1f(u.tfF,th===0?.5:th===3?.75:th===4?.2:0)}const go=(L,m)=>{gl.uniform1i(u.tfS,BLADES[L][1]);gl.drawArraysInstanced(gl.TRIANGLES,0,Math.ceil(BLADES[L][0]*nq)*bladeV(BLADES[L][1]),m)},at=o=>{gl.vertexAttribPointer(0,4,gl.FLOAT,false,32,o);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,o+16)};
     gl.uniform1f(u.tfC,0);bufs.forEach((B,L)=>{if(!B.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*TFF),gl.DYNAMIC_DRAW);at(0);go(L,B.n)});
     // the squares, the nearest first, so what is hidden behind near blades is never coloured in
-    gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D=>3*Math.ceil((D<38?lerp(22,10,clamp((D-10)/28,0,1)):lerp(10,5,clamp((D-38)/32,0,1)))*nq);
+    gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D=>3*Math.ceil((D<38?lerp(40,14,clamp((D-10)/28,0,1)):lerp(14,6,clamp((D-38)/32,0,1)))*nq);
     for(const[k,D]of q.V){const f=lerp(1,.34,sstep(.16,.80,D/q.far))*lerp(1,.62,sstep(34,70,D))*q.dens,C=q.c[k],m=C[Math.min(8,Math.ceil(f*8+.01))];if(!m)continue;at(k*TFN*TFF*4);gl.drawArraysInstanced(gl.TRIANGLES,0,nv(D),m)}
     gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,this.tA);this.job('grass')}
 });
