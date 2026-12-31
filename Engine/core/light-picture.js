@@ -6,11 +6,12 @@ const WEBGAME=GAMEONLY&&!PROGRAM;
 const LITE={on:0,key:'litepic',get kept(){const q=LS.get(this.key);return q&&q.v===VER&&[0,1,2].includes(q.l)?q.l:null},
   // without a choice: the full picture, as in the programs; light on phones. What stopped the card with DirectX was the smoke, and that has a way of its own now (plain-smoke.js)
   want(){if(!WEBGAME)return 0;return this.kept??(matchMedia('(pointer:coarse)').matches?1:0)},
-  put(l){LS.set(this.key,{v:VER,l})},
+  put(l,n){LS.set(this.key,{v:VER,l,...(n?{n}:{})})},
   begin(){this.on=WEBGAME&&GCARD.weak===2?2:this.want();if(WEBGAME)gpuPhase('picture: '+['full','light','lightest'][this.on]+', '+GCARD.backend)},
   // one step lighter for the next start
-  down(){const l=Math.min(2,this.on+1);if(this.on===1&&LS.get('litegrass')){LS.del('litegrass');this.put(1);return}this.put(l)},
-  fit(R){if(!this.on)return R;const L=['volume','mirror','ao','contact','lamps','cloudsun','large','air','bands','motion','steady','splash','rain'];if(this.on>1)L.push('far','snow');if(this.on>1||!LS.get('litegrass'))L.push('grass');R.go.compatOff=new Set(L);return R}};
+  // When the part that stopped the card has been named and can be left out, the full picture stays, twice at most: after the third stop the browser takes the card away
+  down(){const q=LS.get(this.key),n=(q?.v===VER&&q.n||0)+1,part=typeof SF!=='undefined'&&SF.hit;this.left='';if(this.on===0&&part&&n<3&&(SF.L.includes(part)||GUILTY[part])){this.left=part;this.put(0,n);return}if(this.on===1&&LS.get('litegrass')!==0){LS.set('litegrass',0);this.put(1);return}this.put(Math.min(2,this.on+1))},
+  fit(R){if(!this.on)return R;const L=['volume','mirror','ao','contact','lamps','cloudsun','large','air','bands','motion','steady','splash','rain'];if(this.on>1)L.push('far','snow');if(this.on>1||LS.get('litegrass')===0)L.push('grass');R.go.compatOff=new Set(L);return R}};
 {const IN='in vec3 wp,wn;in vec2 uv;in vec4 co;',four=f=>[0,1,2,3].map(f).join('\n');
   const HEAD=()=>`#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;
@@ -67,8 +68,8 @@ void main(){int id=int(co.a*255.+.5)-1;bool raw=id>=128;if(id>=0)id=id&63;float 
 void main(){int id=int(co.a*255.+.5)-1;bool pk=id>39,bk=id==40||id==42,nd=id==21||id==41;vec4 a=texture(tA,vec3(id==41?clamp(uv,.002,.998):uv,pk?id-40:id));if(pk)a.rgb*=a.rgb;vec3 V=eye-wp;float dd=length(V);V/=max(dd,.001);if(a.a<mix(pk?.42:.45,pk?.24:.30,smoothstep(8.,70.,dd))||dd<.7)discard;
  float oc=clamp(length(wn)/max(length(nm[1]),.001),.4,1.);vec3 n=normalize(wn);n=normalize(n+V*max(0.,.3-dot(n,V)));vec3 A=a.rgb*2.*pow(max(co.rgb,vec3(0)),vec3(2.2));if(!bk){if(ti.a<0.){if(ti.g>0.)A=mix(A,dot(A,vec3(.32,.56,.12))*ti.rgb,-ti.a);}else A=mix(A,ti.rgb,ti.a);}if(nd)A*=mix(vec3(1),vec3(.84,.78,.66),nat_);
  if(snowy>0.&&id!=22)A=mix(A,SN,snowy*(.18+.55*clamp(.4+snA,0.,1.)*smoothstep(-.1,.7,n.y)));A*=mix(1.,.80,wet);o=vec4(haze(lit(A,n,sunD,bk?0.:.62*oc,oc,1.),V,dd),0.);}`;
-  M.GRS=()=>`${IN}in vec3 on;in vec4 ti;
-void main(){vec3 V=eye-wp;float dd=length(V);V/=max(dd,.001);if(ti.w>1.5&&length(uv)>.9)discard;vec3 n=normalize(on+vec3(0,.2,0)),A=co.rgb;float y=ti.x;if(snowy>0.)A=mix(A,SN,snowy*smoothstep(.45,.95,y)*.6);o=vec4(haze(lit(A,n,n,.45*y,mix(ti.z,1.,smoothstep(0.,.78,y)),1.),V,dd),0.);}`;
+  M.GRS=()=>`${IN}in vec3 op,on;in vec4 ti;
+${GRSCUT}void main(){float fx=max(length(vec2(dFdx(uv.x),dFdy(uv.x))),1e-4);if(op.z>0.&&cut_(uv,op,fx,0.).x<.5)discard;vec3 V=eye-wp;float dd=length(V);V/=max(dd,.001);if(ti.w>1.5&&length(uv)>.9)discard;vec3 n=normalize(on+vec3(0,.2,0)),A=co.rgb;float y=ti.x;if(snowy>0.)A=mix(A,SN,snowy*smoothstep(.45,.95,y)*.6);o=vec4(haze(lit(A,n,n,.45*y,mix(ti.z,1.,smoothstep(0.,.78,y)),1.),V,dd),0.);}`;
   M.LINK=()=>`${IN}
 void main(){vec3 V=eye-wp;float dd=length(V);V/=max(dd,.001);vec2 q=uv/.062,g=vec2(q.x+q.y,q.x-q.y),c=abs(fract(g)-.5);float w=max(length(dFdx(q)),length(dFdy(q))),r=max(.035,min(w*.5,.10)),al=mix(max(1.-smoothstep(r-w*.5,r+w*.5,c.x),1.-smoothstep(r-w*.5,r+w*.5,c.y)),.10,smoothstep(.30,.85,w))*mix(1.,.62,smoothstep(8.,55.,dd));if(al<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.9+.05)discard;
  vec3 n=normalize(wn);if(dot(n,V)<0.)n=-n;o=vec4(haze(lit(vec3(.22,.23,.235),normalize(n+vec3(0,.45,0)),n,0.,1.,1.),V,dd),0.);}`;

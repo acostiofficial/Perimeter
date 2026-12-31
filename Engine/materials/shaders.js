@@ -293,6 +293,13 @@ vec4 ssr(vec3 P,vec3 R,float L,float lod){vec4 q=vec4(0);if(sN.z>.5){int N=qual>
       c=VP*vec4(P+R*h,1);u=c.xy/c.w*.5+.5;float z=lz(textureLod(sD,u,0.).r);if(c.w-z<.7+.030*c.w){vec2 e=min(u,1.-u);float k=smoothstep(0.,.07,min(e.x,e.y))*(1.-smoothstep(.75,1.,h/L));q=vec4(min(textureLod(sC,u,lod).rgb,vec3(14))*k,k);break;}}
     a=t;}}return q;}
 `;
+// SEVERAL THIN BLADES OUT OF ONE STRIP OF GRASS (map/grass.js). A strip begins as a point in the ground and opens upwards like a fan; five blades are cut out of it here, each with its own height, bend and
+// width, a few millimetres wide as in a real meadow. q: from side to side (-t to t) and up (0 to 1); s: chance of the strip, -, half a blade against half the strip; fx: one point of the picture; k: 1 when several pictures are laid over each other.
+// Gives: how much of the point is covered, how high on this blade, from edge to edge (-1 to 1), chance of the blade
+const GRSCUT=`vec4 cut_(vec2 q,vec3 s,float fx,float k){vec4 b=vec4(0);float t=q.y,r,e,u,c,w,h,v;
+${[0,1,2,3,4].map(i=>` r=fract(sin(s.x*91.7+${i}.*17.13)*437.585);e=fract(r*57.31+s.x*13.7);u=t/${i===2?'1.0001':'mix(.48,.97,r)'};if(u<1.){c=${((i+.5)*.4-1).toFixed(2)}*.84*t*(.72+.28*t)+(e-.5)*.26*t*t;w=s.z*(.72+.56*e)*(.62+.38*smoothstep(0.,.25,u))*(1.-pow(u,2.4));h=max(w,fx*.55);v=clamp((h-abs(q.x-c))/fx+.5,0.,1.)*mix(1.,clamp(w/h+.40,0.,1.),k);if(v>b.x)b=vec4(v,u,(q.x-c)/h,e);}`).join('\n')}
+ return b;}
+`;
 const FSM=`#version 300 es
 ${COMMON}
 in vec3 wp,wn,op,on;in vec2 uv;in vec4 co,ti;flat in mat3 nm;in float mS_;out vec4 o;uniform float snowy,snA;uniform vec2 mdA;uniform int cam;uniform vec4 du[4];
@@ -643,13 +650,16 @@ void main(){float dd=length(eye-wp);vec3 V=normalize(eye-wp),n=co.z>.5?normalize
   if(qual>.5&&bC.w<1.5){sA_=.5;sW_=vec3(.27,.34,.43);sC_=vec3(.62,.86,1.);nR_=n;}
   vec3 c=fogIt(shade(A,n,V,ro,0.,0.,fl?.86:mix(.74,1.,smoothstep(0.,.8,co.x)),wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,0.));}
 #elif defined(GRS)
-// the blades of map/grass.js. co: colour, ti: height on the blade, seen from above, how dark it is at the foot, dry. uv.x: from one edge to the other. Nothing is cut out here
-void main(){float dd=length(eye-wp);vec3 V=(eye-wp)/max(dd,1e-3),n=normalize(wn);if(dot(n,V)<0.)n=-n;float y=ti.x,oc=mix(ti.z,1.,smoothstep(0.,.78,y));
+// the blades of map/grass.js. co: colour, ti: height on the blade, seen from above, how dark it is at the foot, dry. uv.x: from one edge to the other. op.z above 0: a fan of five blades (cut_)
+${GRSCUT}void main(){float dd=length(eye-wp),fx_=max(length(vec2(dFdx(uv.x),dFdy(uv.x))),1e-4),yb=ti.x;vec3 sx_=dFdx(wp)*dFdx(uv.x)+dFdy(wp)*dFdy(uv.x);vec4 bl_=vec4(1.,ti.x,uv.x,.5);bool fan=op.z>0.;if(fan){bool so_=zU.y>.5;bl_=cut_(uv,op,fx_,so_?1.:0.);if(bl_.x<(so_?.04+.92*fract(ign(gl_FragCoord.xy)+zU.y*.618034):.5))discard;yb=bl_.y;}vec3 V=(eye-wp)/max(dd,1e-3),n=normalize(wn);if(dot(n,V)<0.)n=-n;float y=ti.x,oc=mix(ti.z,1.,smoothstep(0.,.78,y));
   if(ti.w>1.5){// a flower: petals round a yellow middle
     float r_=length(uv),pe=dd>9.?.9:.60+.40*abs(cos(atan(uv.y,uv.x)*6.5));if(r_>pe)discard;vec3 A=r_<.30?(ti.w>3.5?vec3(.02,.015,.02):vec3(.62,.36,.03)):co.rgb*(.80+.20*r_);tt_=vec3(1.);mtF_=.5;vec3 c=fogIt(shade(A,normalize(n+vec3(0,.6,0)),V,.75,0.,.35,1.,wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,.04));return;}
   // far away many blades lie in one point: their light becomes that of the meadow
   vec3 gn=normalize(on);n=normalize(mix(n,gn,mix(.86,.98,co.w)));n=normalize(n+V*max(0.,mix(.10,.02,co.w)-dot(n,V)));
-  vec3 A=co.rgb*mix(.80,1.06,smoothstep(0.,.45,abs(uv.x)+smoothstep(4.,9.,dd)));tt_=mix(vec3(1.),A/max(max(A.r,A.g),1e-4)*1.2,.8);float tr=.78*smoothstep(.22,.92,y)*(1.-.55*co.w);oc=mix(oc,1.,co.w*.45);
+  vec3 A=co.rgb;
+  if(fan){// every blade a little lighter or darker, greener or yellower than the next; close by a light line along its middle and darker edges
+    float g_=smoothstep(1.,3.,op.z/fx_),m_=abs(bl_.z);A*=(.72+.56*bl_.w)*mix(.84,1.12,yb);A=mix(A,A*vec3(1.18,1.02,.76),.5*step(.70,fract(bl_.w*7.3)));A*=1.+g_*(.15*(1.-smoothstep(0.,.24,m_))-.17*smoothstep(.45,1.,m_));n=normalize(n+sx_*inversesqrt(max(dot(sx_,sx_),1e-20))*bl_.z*.35*g_);}
+  else A*=mix(.80,1.06,smoothstep(0.,.45,abs(uv.x)+smoothstep(4.,9.,dd)));tt_=mix(vec3(1.),A/max(max(A.r,A.g),1e-4)*1.2,.8);float tr=.78*smoothstep(.22,.92,mix(y,yb,.5))*(1.-.55*co.w);oc=mix(oc,1.,co.w*.45);
   if(snowy>0.){float k=snowy*smoothstep(.45,.95,y+(vn(wp.xz*5.)-.5)*.5)*(.35+.4*snA);A=mix(A,vec3(.80,.85,.90),k);}
   if(wet>0.){float l=dot(A,vec3(.3,.6,.1));A=mix(A,l*vec3(.80,1.10,.42),.50*wet*clamp(ti.w,0.,1.))*mix(1.,.74,wet);}
   mtF_=.16;vec3 c=fogIt(shade(A,n,V,mix(.82,.62,y*(1.-smoothstep(6.,18.,dd))),0.,tr,oc,wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,.04));}

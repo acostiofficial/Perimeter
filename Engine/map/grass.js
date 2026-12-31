@@ -61,10 +61,10 @@ const tuftSlot=(a,b)=>((b%TFP+TFP)%TFP)*TFP+(a%TFP+TFP)%TFP;
 // in play a square stays as it is; a new mission or season makes all of them new
 for(const k of['load','setEnv']){const f=World.prototype[k];World.prototype[k]=function(...a){this.tfv=(this.tfv||0)+1;return f.apply(this,a)}}}
 
-// ---- BLADES. Every tuft is a handful of real blades of grass, worked out on the card: no picture, no cards. A blade is a narrow strip that begins with its full width in the ground, bends
-// under its own weight and ends in a point. Each has its own place, height, bend, direction and colour. Up to 4 metres a tuft has 170 blades of five triangles, up to 10 metres 100 of three; these tufts
-// are picked one by one in every picture. Farther away whole squares are drawn, with 38 blades of one triangle. There are fewer and broader ones the farther away, so the meadow stays as thick. The colours of dry blades are those of the meadow in TerrainGenerator of three.js r188 (MIT License, see core/steady.js)
-const BLADES=[[250,3,4.2],[150,2,10],[38,1,1e9]],bladeV=n=>(n-1)*6+3;// blades in a tuft, pieces of a blade, up to how many metres
+// ---- BLADES. Every tuft is a handful of real blades of grass, worked out on the card: no picture, no cards. A strip begins as a point in the ground, opens
+// upwards like a fan and bends under its own weight; five thin blades are cut out of it. Each strip has its own place, height, bend, direction and colour. Up to 4 metres a tuft has 84 strips of five triangles, up to 10 metres 56 of three; these tufts
+// are picked one by one in every picture. Farther away whole squares are drawn, with 18 strips of one triangle. There are fewer and broader ones the farther away, so the meadow stays as thick. The colours of dry blades are those of the meadow in TerrainGenerator of three.js r188 (MIT License, see core/steady.js)
+const BLADES=[[84,3,4.2],[56,2,10],[18,1,1e9]],bladeV=n=>(n-1)*6+3;// strips in a tuft (five thin blades are cut out of each, GRSCUT in materials/shaders.js), pieces of a blade, up to how many metres
 // for each of the nine kinds: width at the foot (metres), how far it bends, how far the tuft spreads against its height, part of the blades that are dry; ears: 1 blades that end in one
 const BLADEK=[[.0100,.50,1.15,.03],[.0092,.55,1.35,.03],[.0098,.46,.95,.02],[.0066,.40,.75,.22],[.0082,.50,.90,.28],[.0118,.62,.85,.02],[.0096,.50,1.00,.03],[.0110,.56,.75,.04],[.0072,.36,.65,.75]];
 const VSTF=`#version 300 es
@@ -80,7 +80,7 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
   for(int i=0;i<4;i++)if(bN[i].w>0.&&distance(a.xz,bN[i].xy)<bN[i].z)g=0.;
   if(d<tfC)g=0.;// drawn one by one already
   // how many blades stand here: 170 beside you, 100 at 4 metres, 38 at 10, 12 far away. The last one grows in
-  float n_=(d<4.2?mix(250.,150.,smoothstep(1.5,4.2,d)):d<10.?mix(150.,38.,(d-4.2)/5.8):mix(mix(38.,12.,clamp((d-10.)/28.,0.,1.)),5.,clamp((d-38.)/32.,0.,1.)))*tfB1,in_=clamp(n_-float(bi),0.,1.);
+  float n_=(d<4.2?mix(84.,56.,smoothstep(1.5,4.2,d)):d<10.?mix(56.,18.,(d-4.2)/5.8):mix(mix(18.,8.,clamp((d-10.)/28.,0.,1.)),4.,clamp((d-38.)/32.,0.,1.)))*tfB1,in_=clamp(n_-float(bi),0.,1.);
   wp=wn=op=on=vec3(0);uv=vec2(0);co=ti=vec4(0);nm=mat3(1);gl_Position=vec4(2,2,2,1);
   if(g>.02&&in_>.02){vec4 K=tfK[k];vec2 sd=a.xz*17.31+vec2(float(bi)*3.17,float(bi)*7.91);float h1=r1(sd),h2=r1(sd+19.7),h3=r1(sd+41.3),h4=r1(sd+67.9),h5=r1(sd+83.1),T1=fract(a.x*7.31+a.z*3.17),T2=fract(a.x*2.13+a.z*9.71),lie=1.;
     // vehicles, people who fell and weapons on the ground press it down
@@ -96,6 +96,8 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
     float ln=(an+(h5-.5)*3.4),bd=mix(K.y*(.20+1.0*h4*h4),.22,stem)+(1.-lie)*2.2;vec2 L=vec2(cos(ln),sin(ln));
     // a flower instead of the first blade: a stem, and a small disc (its last triangle) that looks up and a little towards you
     bool flw=bi==0&&tfF>0.&&b.w<.5&&T1>mix(1.,.56,smoothstep(.47,.64,textureLod(nA,a.xz/83.+.3,0.).r)*tfF),head=flw&&j>=rows;if(flw){h=H*(1.16+.34*h3)+.05;bd*=.35;t=head?1.:ro/float(max(tfS-1,1));}
+    // all others are a fan: a point in the ground, open at the top
+    bool fan=!flw&&stem<.5;if(fan){t=(float(tfS)-ro)/float(tfS);t=mix(t,sqrt(t),.15);}
     if(b.w<.5){float ca_=(stem>.5||flw?.92:.70)*max(tfR.w,.35);h/=pow(1.+pow(h/ca_,3.),.3333);}
     float w_=min(wnd.z,1.9),gg=gust(a.xz+at,time),ph=a.x*1.3+a.z*1.7+h2*5.;
     vec2 o=L*bd+wnd.xy*(w_*(.10+.52*gg)+(.04+.08*w_)*sin(time*(2.1+w_)+ph))+vec2(-wnd.y,wnd.x)*(.03+.10*w_*gg)*sin(time*3.3+ph*1.4)+pushed(a.xz)*1.1;
@@ -109,13 +111,13 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
     // the flat side turns partly towards you, so no blade is only a line; never thinner than the point of the picture
     vec3 V=normalize(eye-a.xyz),face=vec3(cos(h5*6.2832),0.,sin(h5*6.2832)),sv=normalize(cross(V,tg)+1e-5),sf=normalize(cross(face,tg)+vec3(1e-5));if(dot(sf,sv)<0.)sf=-sf;vec3 sd_=normalize(mix(sf,sv,mix(.38,.85,smoothstep(3.,16.,d))));
     float wd=K.x*(.70+.60*h1)*pow(170./min(n_,170.),.74)*1.10*mix(1.,tfG,.8)*mix(.75,1.15,h3),ear=stem,pr=mix(.82,1.,smoothstep(0.,.25,t))*(1.-pow(t,2.2)*.80);if(stem>.5){wd*=.42;pr=mix(1.,2.6,smoothstep(.62,.80,t));}if(sx==0.)pr=0.;wd*=1.+tp*(sr_<.32?1.1:.30);wd=max(wd,d*tfP*1.05);
-    if(flw){wd=max(.0032,d*tfP*.6);pr=1.;}if(!head)p+=sd_*sx*wd*pr*.5;p.xz+=at;p.y+=b.y*p.x+b.z*p.z-tfR.z-.012;p.y=max(p.y,b.y*p.x+b.z*p.z-tfR.z+mix(-.02,.012+.035*h5,smoothstep(0.,.30,t)));
-    vec4 w=vec4(a.xyz+p,1);wp=w.xyz;vec3 fn=normalize(cross(sd_,tg));if(dot(fn,V)<0.)fn=-fn;wn=normalize(fn+sd_*sx*.45+vec3(at.x,0.,at.y)/rd*.55);op=vec3(0,t,0);on=vec3(0,1,0);uv=vec2(sx,t);int q=b.w>.5?8+int(b.w+.5):k;
+    if(flw){wd=max(.0032,d*tfP*.6);pr=1.;}if(fan){wd=K.x*7.6*(.80+.50*h1)*mix(1.,tfG,.5)*pow(56./min(n_,56.),.62);wd=max(min(wd,h*mix(.55,1.1,smoothstep(6.,14.,d))+.02),d*tfP*3.4)*(1.+tp*.5);pr=t;}if(!head)p+=sd_*sx*wd*pr*.5;p.xz+=at;p.y+=b.y*p.x+b.z*p.z-tfR.z-.012;p.y=max(p.y,b.y*p.x+b.z*p.z-tfR.z+mix(-.02,.012+.035*h5,smoothstep(0.,.30,t)));
+    vec4 w=vec4(a.xyz+p,1);wp=w.xyz;vec3 fn=normalize(cross(sd_,tg));if(dot(fn,V)<0.)fn=-fn;wn=normalize(fn+sd_*sx*(fan?.15:.45)+vec3(at.x,0.,at.y)/rd*.55);op=vec3(fract(h2*7.31+h5*3.17),t,fan?clamp(K.x*.46*(.80+.40*h5)/wd,.012,.30):0.);on=vec3(0,1,0);uv=vec2(fan?sx*t:sx,t);int q=b.w>.5?8+int(b.w+.5):k;
     // colour: green blades are deep green at the foot and bright yellow-green at the tip; the season, the tuft and every blade change that a little. Dry ones among them
     vec3 C=tfM[q]*(.90+.20*T2)*(.80+.36*h5);float lm=dot(C,vec3(.3,.6,.1)),gr_=smoothstep(.92,1.12,C.g/max(C.r,1e-3)),dry=step(h2*.999,b.w>.5?0.:K.w)*(.45+.45*h3),up_=smoothstep(.05,.95,t),pt_=smoothstep(.30,.70,textureLod(nA,a.xz/90.,0.).r*.65+textureLod(nA,a.xz/23.+.4,0.).r*.35);C*=mix(vec3(.74,.80,.80),vec3(1.24,1.12,1.0),pt_);lm=dot(C,vec3(.3,.6,.1));vec3 G=mix(vec3(.26,1.50,.02),vec3(.72,1.30,.02)+vec3(.20,0.,0.)*(h1-.5),up_)*lm*mix(.36,1.06,up_);C=mix(C*mix(.60,1.12,up_),G,.92*gr_);C=mix(C,mix(vec3(1.22,.98,.44),vec3(1.38,.94,.48),h1)*lm*.80,dry);if(ear>.5)C=mix(C,lm*vec3(1.12,.94,.50),smoothstep(.45,.7,t));
     // THE COLOURS OF A MEADOW. Green and gold are those the ground is painted with (tfT, tfY: map/grass-quality.js), so both lie in one colour. Every blade is one or the other, by chance and by the place;
     // dark at the foot, clear in the middle, light at the tip; each tuft a little yellower or bluer, each blade lighter or darker than the next. Far away all of it melts into the ground
-    float fe_=smoothstep(5.,34.,d);if(tfT.w>0.&&b.w<.5){float gb_=smoothstep(.36,.64,gd_+(h2-.5)*.85),v_=(.70+.60*h5)*mix(.84,1.14,cl_);vec3 hu_=mix(vec3(.80,.98,1.05),vec3(1.24,1.06,.85),T2),gr=tfT.rgb*hu_,go=tfY.rgb*mix(vec3(.90,.96,.95),vec3(1.10,1.03,1.05),T1);
+    float fe_=smoothstep(5.,34.,d);if(tfT.w>0.&&b.w<.5){float gb_=smoothstep(.36,.64,gd_*.92+(h2-.5)*1.15),v_=(.70+.60*h5)*mix(.84,1.14,cl_);vec3 hu_=mix(vec3(.80,.98,1.05),vec3(1.24,1.06,.85),T2),gr=tfT.rgb*hu_,go=tfY.rgb*mix(vec3(.90,.96,.95),vec3(1.10,1.03,1.05),T1);
       vec3 cg=mix(gr*vec3(.20,.30,.24),gr*vec3(1.42,1.30,.90),smoothstep(.04,.92,t)),cd=mix(mix(gr*.26,go*.30,.45),go*vec3(1.42,1.36,1.28),smoothstep(.05,.88,t));if(ear>.5)cd=mix(cd,go*vec3(1.75,1.62,1.45),smoothstep(.55,.75,t));
       C=mix(cg,cd,max(gb_,ear*.8))*v_;vec3 fl_=mix(gr,go,gd_)*mix(.74,1.14,smoothstep(.1,.9,t))*mix(1.,v_,.45);C=mix(C,fl_,fe_*.85)*mix(vec3(.80,.86,.86),vec3(1.18,1.08,1.0),pt_)*mix(.84,.95,smoothstep(12.,45.,d));dry=gb_*.5;}
     on=normalize(vec3(-b.y,1.,-b.z));
@@ -138,7 +140,7 @@ Object.assign(Renderer.prototype,{
     gl.uniform1f(u.tfB1,nq);{const M=this.wld?.M,th=M?M.theme:1;gl.uniform1f(u.tfF,th===0?.5:th===3?.75:th===4?.2:0)}const go=(L,m)=>{gl.uniform1i(u.tfS,BLADES[L][1]);gl.drawArraysInstanced(gl.TRIANGLES,0,Math.ceil(BLADES[L][0]*nq)*bladeV(BLADES[L][1]),m)},at=o=>{gl.vertexAttribPointer(0,4,gl.FLOAT,false,32,o);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,o+16)};
     gl.uniform1f(u.tfC,0);bufs.forEach((B,L)=>{if(!B.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*TFF),gl.DYNAMIC_DRAW);at(0);go(L,B.n)});
     // the squares, the nearest first, so what is hidden behind near blades is never coloured in
-    gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D=>3*Math.ceil((D<38?lerp(38,12,clamp((D-10)/28,0,1)):lerp(12,5,clamp((D-38)/32,0,1)))*nq);
+    gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D=>3*Math.ceil((D<38?lerp(18,8,clamp((D-10)/28,0,1)):lerp(8,4,clamp((D-38)/32,0,1)))*nq);
     for(const[k,D]of q.V){const f=lerp(1,.34,sstep(.16,.80,D/q.far))*lerp(1,.62,sstep(34,70,D))*q.dens,C=q.c[k],m=C[Math.min(8,Math.ceil(f*8+.01))];if(!m)continue;at(k*TFN*TFF*4);gl.drawArraysInstanced(gl.TRIANGLES,0,nv(D),m)}
     gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,this.tA);this.job('grass')}
 });
