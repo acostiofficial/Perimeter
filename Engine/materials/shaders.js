@@ -737,6 +737,8 @@ void main(){int id=int(co.a*255.+.5)-1;bool ins=id>=64&&id<128,raw=id>=128;id&=i
   // bare metal: chips in the paint show steel (or old rust, which never shines). Fighters are too well kept for it, other army paint has few
   if(id==0){float c=gel||gw||jet>0||!(fix||veh)?0.:me;if(c>0.)c*=step(veh||hull||tk||wo?.60:.47,vn(op.xz*1.1+op.y*.9+3.));ro=mix(ro,max(ro,.6),me-c);me=c*(1.-mud);a=mix(a,min(vec3(.34,.335,.325),a0*1.6+.07)*(.8+.4*A.g),me);me*=.75;ro=mix(ro,.9,mud);}
   else if(id==5){float r=ins?0.:1.-smoothstep(.05,.12,a0.r-a0.b),u=smoothstep(.3,.7,Nf.y);a=mix(a,a0*.75,(1.-me)*u*.5)*mix(.78,1.,r);me*=r*.35;}else if(gw)me=0.;else if(id==4||id==13){a*=mix(.55,1.,me);if(id==13){float r=1.-smoothstep(.03,.08,max(a0.r,max(a0.g,a0.b))-min(a0.r,min(a0.g,a0.b)));a*=mix(.75,1.,r);me*=r;}}// coloured gun parts are painted
+  // black finish on a weapon is never as dark as a hole
+  if(uv.x>2.&&(id==13||id==12||id==4))a+=.016*(1.-smoothstep(.02,.09,max(a.r,max(a.g,a.b))));
   if(gr>0.)ro=gr;
   // USE of a weapon, shown by shine alone: edges worn bright, grips and magazines polished by hands, dust and old oil in gaps, soot at the muzzle
   bool wpn=uv.x>2.;float cu=length(fw_)/max(length(fwidth(op)),1e-5);// how sharply the shape bends here, per metre
@@ -995,7 +997,7 @@ void back(){vec3 h=cH*vec3(q,1.);vec2 v=h.xy/(abs(h.z)<1e-6?1e-6:h.z),fw=max(fwi
  float zp=dot(cZ.xyz,vec3(q,1.)),s=0.;for(int i=0;i<4;i++)s+=step(zp-1.2e-5,textureLod(D,u+px*vec2((i&1)==0?-.5:.5,i<2?-.5:.5),0.).r);m*=s*.25;
  float l=log2(max(fw.x*720.,fw.y*480.));vec4 i=textureLod(UI,v,max(l-.35,0.));vec3 w=vec3(.004,.005,.006);if(cZ.w<1.5){vec3 r=cR*vec3(vec2(v.x*2.-1.,1.-v.y*2.)*cT.xy,-1.);vec2 t=clamp(r.xy/max(-r.z,.05)*cT.zw*.5+.5,0.,1.);vec3 c=textureLod(LV,t,max(l-.6+log2(float(textureSize(LV,0).x)/720.),0.)).rgb;w=graded(min(c,vec3(60.))*ex*(ae>.5?exp2(texelFetch(EX,ivec2(0),0).r):1.)*auto_()*cL.x);}
  w=w*(1.-i.a)+i.rgb;w=w*.95+o.rgb*.16;if(md==4){float y=dot(w,vec3(.35,.5,.15));w=vec3(.10,.94,.30)*pow(y,.8);}o.rgb=mix(o.rgb,w,m);o.a=dot(o.rgb,vec3(.3,.59,.11));}
-void glass_(){vec2 e=(q-pip.xy)*vec2(pi2.y,1.)/pip.z;float r=length(e);if(r>1.03)return;vec2 u=clamp((e*(.955+.045*r*r)*pi2.z+pi3.xy)*.5+.5,0.,1.);float k=.6/pi2.w;vec3 c=vec3(0);for(int i=0;i<4;i++)c+=min(textureLod(LV,u+k*vec2((i&1)==0?-1.:1.,i<2?-1.:1.),0.).rgb,vec3(60.));c*=.25;
+void glass_(){vec2 e=(q-pip.xy)*vec2(pi2.y,1.)/pip.z;float r=length(e);if(r>1.10)return;o.rgb*=mix(1.,mix(.35,1.,smoothstep(1.01,1.10,r)),pi2.x);if(r>1.03)return;vec2 u=clamp((e*(.955+.045*r*r)*pi2.z+pi3.xy)*.5+.5,0.,1.);float k=.6/pi2.w;vec3 c=vec3(0);for(int i=0;i<4;i++)c+=min(textureLod(LV,u+k*vec2((i&1)==0?-1.:1.,i<2?-1.:1.),0.).rgb,vec3(60.));c*=.25;
  if(md==4){float y=pow(1.-exp(-dot(c,vec3(.40,.48,.12))*gn*1.1),.85);c=vec3(.10,.94,.30)*y+vec3(.62,.32,.44)*smoothstep(.70,1.05,y);}
  else{c=graded(c*ex*(ae>.5?exp2(texelFetch(EX,ivec2(0),0).r):1.));float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sa.x);c=max((c-.42)*sa.y+.42,0.)*st;c=mix(c,vec3(.98,.955,.92),sa.w);}
  c=mix(c,vec3(.36,.62,.50),.05*smoothstep(.4,1.,r));c*=(1.-.95*smoothstep(.82,1.14,length(e-pi3.zw)))*(1.-.65*smoothstep(.92,1.,r));

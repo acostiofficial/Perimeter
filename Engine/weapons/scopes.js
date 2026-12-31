@@ -17,7 +17,7 @@ const SCOPES=[
 // where a scope sits on each weapon: beginning, height of the middle, height of the rail
 const SMOUNT={rifle:[-.075,.103,.0628],sniper:[-.125,.107,.0588],dmr:[-.1,.108,.0648],svd:[-.135,.109,.0785]},SFIRST={rifle:['patrol',3.4],sniper:['marks',7.5],dmr:['forest',5],svd:['army',4],ak:['iron',1],smg:['iron',1],shotgun:['iron',1],lmg:['iron',1]};
 // THE CLOSE COMBAT SCOPE on each weapon: where its back sits (z), the height of the rail (b), side: it needs a mount on the side, rail: it brings its own rail. The middle of the glass is PIPH above the rail; PIPD: from your eye to the scope; PIPG: radius of the glass, PIPB: how deep it lies
-const PIPH=.0447,PIPD=.19,PIPG=.0200,PIPB=.012,PIPM={rifle:{z:-.005,b:.0628},sniper:{z:-.005,b:.0588},dmr:{z:-.005,b:.0648},svd:{z:.045,b:.0785,side:1},ak:{z:.045,b:.0785,side:1},smg:{z:0,b:.0628},lmg:{z:.010,b:.0748},shotgun:{z:.010,b:.0610,rail:1}};
+const PIPH=.0447,PIPD=.19,PIPG=.0200,PIPB=.004,PIPM={rifle:{z:-.005,b:.0628},sniper:{z:-.005,b:.0588},dmr:{z:-.005,b:.0648},svd:{z:.045,b:.0785,side:1},ak:{z:.045,b:.0785,side:1},smg:{z:0,b:.0628},lmg:{z:.010,b:.0748},shotgun:{z:.010,b:.0610,rail:1}};
 // which ones fit on a weapon
 const scopesFor=g=>SCOPES.filter(s=>s.none?SFIRST[g]?.[0]==='iron':s.pip?PIPM[g]:SFIRST[g]?.[0]!=='iron');
 // what the choice does to a weapon: with a big scope the whole view goes into the glass, with the close combat scope and with iron sights the weapon stays in view

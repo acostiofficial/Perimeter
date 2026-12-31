@@ -69,6 +69,12 @@ void main(){float K=k.x,r=length(q);bool round_=K<=4.||K==9.||K==11.;if(round_&&
  float z=nd>.5?1.:textureLod(D,gl_FragCoord.xy*vs,0.).r;if(z<.0601)discard;z=(z-.06)/.94*2.-1.;z=z>=.99999?1e6:2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));float dz=z-vz;if(dz<(K==12.?-.25:0.))discard;float al=co.a;if(round_&&K!=1.)al*=clamp(dz/.6,0.,1.);else if(K==5.||K==1.)al*=clamp(dz/.05,0.,1.);
  vec3 c;vec2 e=q*.5;
  if(K==1.){float a=(1.-smoothstep(0.,1.,r))*al*(1.-fg.a);if(a<.004)discard;c=pow(co.rgb,vec3(2.2))*(3.+5.*(1.-smoothstep(0.,.5,r)));o=vec4(c*a,0);return;}
+ // fire at a muzzle: burning gas in torn tongues (20) or a ball (21). It only gives light, so it can never be darker than what lies behind it
+ if(K==10.&&k.w>15.5){bool bl=k.w>20.5;float x=q.x*.5+.5,s=k.y;vec3 w=bl?vec3(normalize(q+1e-4)*.17+q*.16+s*7.3,s*3.1):vec3(x*.42-s*5.,q.y*.36+s*3.7,s*9.1);float n;
+  if(n3>.5){vec4 a=textureLod(N,w,0.),b=textureLod(N,w*2.9+.37,0.);n=clamp((a.r*.46+a.g*.27+b.g*.27-.47)*4.2,-1.,1.);}else n=clamp((textureLod(tA,vec3(w.xy*1.3+w.z,19.),1.5).a-.55)*3.4,-1.,1.);
+  float t;if(bl)t=1.06-pow(r,.62)*1.42+n*.52*smoothstep(.05,.45,r)-smoothstep(.55,1.,r)*.8;
+  else{float y=abs(q.y+n*.20*x)/(.05+.62*pow(x,.6)*(1.-.88*x));t=(1.02-x*1.12-y*y*.55+n*.62*smoothstep(.02,.4,x))*smoothstep(0.,.05,x)-smoothstep(.45,1.,x)*.5;}
+  float a=smoothstep(0.,.85,t);a*=(.35+.65*a)*al*(1.-fg.a);if(a<.004)discard;c=mix(vec3(1.5,.34,.03),vec3(2.7,1.05,.20),smoothstep(.05,.45,t));c=mix(c,vec3(8.,5.8,3.2),smoothstep(.42,1.,t));o=vec4(c*a*nv,a*.55);return;}
  if(K==10.){float a=textureLod(shp,vec3(e+.5,k.w),0.).r*al*(1.-fg.a)*nv;if(a<.004)discard;c=mix(pow(co.rgb,vec3(2.2)),vec3(1.,.93,.78),smoothstep(.45,1.,a))*9.*a;o=vec4(c,0);return;}
  if(K==5.){float a=(1.-smoothstep(.2,1.,abs(q.x)))*(1.-smoothstep(.3,1.,abs(q.y)))*al*(1.-fg.a),t=1.-k.z;if(a<.004)discard;c=mix(vec3(2.2,.18,.02),mix(vec3(5.,1.7,.32),vec3(8.,6.4,4.4),smoothstep(.55,.95,t)),smoothstep(0.,.45,t))*mix(vec3(1.),co.rgb,.4);o=vec4(c*a*(.35+.65*t),0);return;}
  if(K==12.){float a=(1.-smoothstep(.03,.22,abs(r-.80)))*al;if(a<.004)discard;c=mix(pow(co.rgb,vec3(2.2))*(am*1.25+su*.55),fg.rgb,fg.a);o=vec4(c*a,a);return;}
