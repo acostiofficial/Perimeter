@@ -21,7 +21,7 @@ function weatherRamp(param,value,t){
 class Sfx{
   // every sound is a file in this folder; sounds.json tells how many variants are in it and how long one lasts
   constructor(){this.b={};this.lp={};this.n=0;this.L={x:0,y:0,z:0,h:0,ind:0};this.last={};this.load().then(()=>{this.done=true},e=>{this.fail=true;console.warn(e)})}
-  async load(){const list=JSON.parse(await getText('sounds/sounds.json')),C=self.OfflineAudioContext||self.webkitOfflineAudioContext,oc=new C(1,1,44100);
+  async load(){const list=JSON.parse(await getText('sounds/sounds.json')),C=self.OfflineAudioContext||self.webkitOfflineAudioContext,oc=(()=>{if(matchMedia('(pointer:coarse)').matches)try{return new C(1,1,24000)}catch(e){}return new C(1,1,44100)})();
     const one=async([n,o])=>{try{const raw=await(await getFile('sounds/'+(o.file||n+'.mp3'))).arrayBuffer();if(n==='ir_in'){this.ir=raw;this.echo();return}this.cut(n,o,await new Promise((ok,no)=>{const p=oc.decodeAudioData(raw,ok,no);p?.then?.(ok,no)}),oc)}catch(e){console.warn('sound',n,e)}};
     const Q=Object.entries(list);await Promise.all(Array.from({length:6},async()=>{while(Q.length)await one(Q.shift())}))}
   // one file into its variants. MP3 adds a short silence in front, which is measured and skipped

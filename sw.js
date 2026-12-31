@@ -1,0 +1,9 @@
+// keeps the game on this device. The page itself always comes fresh when there is internet; the large files have their version in the address and are kept until a new one is there
+const BOX='perimeter-game',ROOT=new URL('./',self.location).href;
+self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(ROOT)||q.headers.has('range'))return;const u=new URL(q.url),page=q.mode==='navigate'||u.href===ROOT||u.pathname.endsWith('/index.html');
+  if(page){e.respondWith(fetch(q).then(r=>{if(r.ok){const c=r.clone();e.waitUntil(caches.open(BOX).then(b=>b.put(ROOT,c)))}return r}).catch(()=>caches.match(ROOT).then(r=>r||Response.error())));return}
+  if(u.searchParams.has('v')){e.respondWith(caches.open(BOX).then(async b=>{const k=await b.match(q.url);if(k)return k;return fetch(q)}));return}
+  e.respondWith(fetch(q).then(r=>{if(r.ok){const c=r.clone();e.waitUntil(caches.open(BOX).then(b=>b.put(q.url,c)))}return r}).catch(()=>caches.match(q.url).then(r=>r||Response.error())))});
+self.addEventListener('message',e=>{const m=e.data||{};if(!m.v||!Array.isArray(m.keep))return;e.waitUntil((async()=>{const b=await caches.open(BOX);for(const n of m.keep){const u=new URL(n+'?v='+m.v,ROOT).href;if(!await b.match(u))try{const r=await fetch(u);if(r.ok)await b.put(u,r)}catch(x){}}for(const u of Array.isArray(m.also)?m.also:[])if(String(u).startsWith(ROOT)&&!await b.match(u))try{const r=await fetch(u);if(r.ok)await b.put(u,r)}catch(x){}try{if(!await b.match(ROOT)){const r=await fetch(ROOT);if(r.ok)await b.put(ROOT,r)}}catch(x){}
+  for(const k of await b.keys()){const v=new URL(k.url).searchParams.get('v');if(v&&v!==m.v)await b.delete(k)}})())});
