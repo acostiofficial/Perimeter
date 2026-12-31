@@ -6,7 +6,7 @@ const OTHERWAYS=['Direct3D 11','D3D11-on-12 / D3D12','OpenGL'],otherWay=()=>OTHE
 
 // ---- STEPS: a way that has not proved itself yet begins on Low with your resolution and all colours. After 45 seconds of pictures without a stop Medium is allowed, then
 // High. When the card stops, the way goes one step back and stays there. Step 0 is the old safe mode: 720p and hardly any effects. Every new version begins again at step 1
-const wayKey=()=>'way:'+GCARD.backend,wayState=()=>{const q=LS.get(wayKey());return q&&q.v===VER?q:{v:VER,s:1,m:3}},wayStage=()=>otherWay()?wayState().s:3,wayTop=()=>[0,0,1,2][wayStage()]??2;
+const wayKey=()=>'way:'+GCARD.backend,wayState=()=>{const q=LS.get(wayKey());return q&&q.v===VER?q:{v:VER,s:1,m:3}},wayStage=()=>otherWay()?wayState().s:3,wayTop=()=>LITE.on?0:[0,0,1,2][wayStage()]??2;
 const wayLost=()=>{if(!otherWay()||globalThis.stopFound?.()||globalThis.groundBlame?.())return;/* a part of the picture that can be left out is switched off by itself (careful-start.js) */{const R=typeof A!=='undefined'&&A?A.R:null,g=R&&GUILTY[R.stuck()];if(g&&!R.go.no(g)){gpuPhase('switched off for the next start: '+PARTS[g]);return}}const q=wayState(),s=Math.max(0,q.s-1);LS.set(wayKey(),{v:VER,s,m:s});gpuPhase('way '+GCARD.backend+' goes back to step '+s)};
 function wayBegin(gl){if(!otherWay())return;gpuPhase('way '+GCARD.backend+', step '+wayStage());
   // DirectX gives a flat value of the first corner to the whole triangle, OpenGL that of the last one. To copy the latter, an extra stage was put into every single object. Here
@@ -29,6 +29,6 @@ document.addEventListener('webglcontextlost',e=>{if(e.target?.id==='gl'&&!(typeo
 // ---- going up the steps
 {const P=App.prototype,{level}=P;
   P.level=function(i,sc){const t=wayTop();if(!this.R.compat&&i>t){this.wayWant=i;this.note=QUAL[i].name+' comes by itself when '+GCARD.backend+' has run well for a while';if(this.gq>=t&&!this.lv)return;i=t}else if(i<=t)this.wayWant=0;return level.call(this,i,sc)};
-  let t=0,seen=0;setInterval(()=>{const X=typeof A!=='undefined'?A:null;if(!X||X.lost||!otherWay()||document.hidden)return;const R=X.R,n=R.submitted||0;if(n===seen)return;seen=n;t++;const q=wayState();
+  let t=0,seen=0;setInterval(()=>{const X=typeof A!=='undefined'?A:null;if(!X||X.lost||!otherWay()||document.hidden)return;const R=X.R,n=R.submitted||0;if(n===seen)return;seen=n;t++;if(LITE.on){/* the light picture stays as it is (light-picture.js) */R.watch=true;return}const q=wayState();
     // while a way is on trial the end of every job is watched, so that a stop can name the one that never finished
     R.watch=q.s<q.m||t<60;if(!globalThis.groundReady?.()){t=Math.min(t,20);return}if(R.compat||q.s>=q.m||t<45)return;t=0;LS.set(wayKey(),{...q,s:q.s+1});X.top=Math.max(X.top,wayTop());gpuPhase('way '+GCARD.backend+' goes on to step '+(q.s+1));const w=X.wayWant;if(w){X.level(Math.min(w,wayTop()),1);if(w>wayTop())X.wayWant=w}X.gd?.()},1000)}

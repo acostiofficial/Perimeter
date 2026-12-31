@@ -24,10 +24,10 @@ const UNDER1=`float under1(vec3 P,vec4 a,vec4 b,vec4 c){vec2 d=P.xz-a.xz;float s
   // ---- a second safety: what the ground gets only in play is switched on one after the other, for eight seconds each. When the card stops, the one on trial is noted and stays off
   const PARTS_=['pressed grass','shade under things','lamps','open sky'],key='dxground',get=()=>{const q=LS.get(key);return q&&q.v===VER?q:{v:VER,ok:[],off:[]}};let st=null,cur='',t=0;
   const has=k=>(st||(st=get())).ok.includes(k)||cur===k;
-  R.uni=function(p,S,...a){const r=uni.call(this,p,S,...a);if(p===this.pr.GROUND&&dxWay()&&S.fill&&!S.bg){const u=p.u,gl=this.gl;if(u.cN&&!has(PARTS_[1]))gl.uniform1i(u.cN,0);if(u.nL&&!has(PARTS_[2]))gl.uniform1i(u.nL,0);if(u.onS&&!has(PARTS_[3]))gl.uniform3f(u.onS,1-(this.wide||0),1,0)}return r};
+  R.uni=function(p,S,...a){const r=uni.call(this,p,S,...a);if(p===this.pr.GROUND&&dxWay()&&!LITE.on&&S.fill&&!S.bg){const u=p.u,gl=this.gl;if(u.cN&&!has(PARTS_[1]))gl.uniform1i(u.cN,0);if(u.nL&&!has(PARTS_[2]))gl.uniform1i(u.nL,0);if(u.onS&&!has(PARTS_[3]))gl.uniform3f(u.onS,1-(this.wide||0),1,0)}return r};
   const{turf}=R;R.turf=function(S){if(this.tf_?.dents&&dxWay()&&S.fill&&!has(PARTS_[0]))this.tf_.dents=null;return turf.call(this,S)};
   const left=()=>PARTS_.find(k=>!st.ok.includes(k)&&!st.off.includes(k));
   globalThis.groundReady=()=>!dxWay()||(st||(st=get()),!cur&&!left());
   // true when the part on trial is to blame: then the whole way does not have to go a step back
   globalThis.groundBlame=()=>{if(!dxWay()||!cur)return false;st.off.push(cur);LS.set(key,st);gpuPhase('ground: '+cur+' stays off, the card stopped with it');cur='';return true};
-  let n0=0;setInterval(()=>{const X=typeof A!=='undefined'?A:null;if(!X||X.lost||!dxWay()||!X.play||X.paused||document.hidden)return;const n=X.R.submitted||0;if(n===n0)return;n0=n;st=st||get();if(!cur&&!left())return;if(++t<(cur?8:6))return;t=0;if(cur){st.ok.push(cur);LS.set(key,st);gpuPhase('ground: '+cur+' works')}cur=left()||'';if(cur)gpuPhase('ground: trying '+cur)},1000)}
+  let n0=0;setInterval(()=>{const X=typeof A!=='undefined'?A:null;if(!X||X.lost||!dxWay()||!X.play||X.paused||document.hidden||LITE.on)return;const n=X.R.submitted||0;if(n===n0)return;n0=n;st=st||get();if(!cur&&!left())return;if(++t<(cur?8:6))return;t=0;if(cur){st.ok.push(cur);LS.set(key,st);gpuPhase('ground: '+cur+' works')}cur=left()||'';if(cur)gpuPhase('ground: trying '+cur)},1000)}
