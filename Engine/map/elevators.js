@@ -1,0 +1,32 @@
+"use strict";
+// ELEVATORS: a building type with lift:{x,z,w,d,y0,y1} gets a car that really moves, with sliding doors on both
+// floors. E calls it, E inside sends it up or down. The car and its doors belong to the building, like other doors
+
+const hidden=(id,o)=>Object.defineProperty(TYPES,id,{enumerable:false,configurable:true,value:{id,...o}});
+hidden('lift_car',{name:'Elevator',cat:2,lift_:1,fn(k){const c=0x8c9192,o={bv:0,mt:GEL},W=1.1;k.b(-W,-.14,-W,W,0,W,0x4b5052,{bv:0,mt:12});k.b(-W,0,-W,-W+.05,2.36,W,c,o);k.b(W-.05,0,-W,W,2.36,W,c,o);k.b(-W+.05,0,-W,W-.05,2.36,-W+.05,c,o);k.b(-W,2.36,-W,W,2.46,W,0x8b8f8c,o);
+  for(const x of[-W+.05,W-.05])for(const z of[-.62,0,.62])k.b(x-.012,.12,z-.27,x+.012,2.2,z+.27,0xa2a7a7,{f:0,...o});for(const x of[-.55,0,.55])k.b(x-.24,.12,-W+.04,x+.24,2.2,-W+.065,0xa2a7a7,{f:0,...o});for(const s of[-1,1])rod(k,[[s*.98,.95,-.8],[s*.98,.95,.6]],.022,0xd8dbd6);rod(k,[[-.8,.95,-.98],[.8,.95,-.98]],.022,0xd8dbd6);
+  lit(k,-.5,2.33,-.5,.5,2.362,.5,0xfff2d8);k.b(.66,0,W-.09,W,2.36,W-.02,c,o);k.b(-W,0,W-.09,-.66,2.36,W-.02,c,o);k.b(.74,1.0,W-.13,.98,1.5,W-.08,0x2b2f31,{f:0,mt:4});lit(k,.82,1.32,W-.137,.9,1.4,W-.13,0x7fe0a0);lit(k,.82,1.12,W-.137,.9,1.2,W-.13,0xffb040)}});
+hidden('lift_leaf',{name:'Elevator door',cat:2,lift_:1,fn(k){k.b(0,0,-.022,.66,2.22,.022,0x7f8586,{bv:0,mt:GEL});for(const z of[-.024,.024])k.b(.05,.08,z-.004,.61,2.14,z+.004,0x969c9d,{f:0,bv:0,mt:GEL})}});
+// the doors of the car itself: they travel with it, so that nothing of the shaft shows on the way
+hidden('lift_in',{name:'Elevator door',cat:2,lift_:1,fn(k){k.b(0,0,-.012,.665,2.3,.012,0x7f8586,{bv:0,mt:GEL});for(const z of[-.0135,.0135])k.b(.05,.08,z-.002,.62,2.2,z+.002,0x969c9d,{f:0,bv:0,mt:GEL})}});
+Object.assign(World.prototype,{
+  hangLifts(){this.lifts=[];for(const o of this.M.obj){const A=TYPES[o.t].lift;if(!A||o._gone)continue;need('lift_car');need('lift_leaf');need('lift_in');const L={o,A,at:0,y:A.y0,v:0,go:null,hold:0,P:[],D:[]};L.car={t:'lift_car',_w:1,_dr:1,y:0};L.P.push(L.car);L.inn=[-1,1].map(sd=>({t:'lift_in',_w:1,_dr:1,y:0,sd}));L.P.push(...L.inn);for(const i of[0,1]){const d={i,open:0,want:0,L:[]};for(const sd of[-1,1]){const l={t:'lift_leaf',_w:1,_dr:1,y:0,sd};d.L.push(l);L.P.push(l)}L.D.push(d)}this.lifts.push(L);this.setLift(L,1);for(const p of L.P){const r=3;for(let i=Math.floor((p.x-r)/16);i<=Math.floor((p.x+r)/16);i++)for(let j=Math.floor((p.z-r)/16);j<=Math.floor((p.z+r)/16);j++){const k=i*4096+j,a=this.grid.get(k);if(a)a.push(p);else this.grid.set(k,[p])}}}},
+  // puts the car and the door leaves where they belong now
+  setLift(L,all){const o=L.o,A=L.A,s=o.s||1,c=Math.cos(o.r),n=Math.sin(o.r),put=(p,x,y,z,r)=>{p.x=o.x+(x*c+z*n)*s;p.z=o.z+(-x*n+z*c)*s;p._y=o._y+y*s;p.r=o.r+r;p.s=s;p._c=Math.cos(p.r);p._s=Math.sin(p.r);p._m=M4.pose(p.x,p._y,p.z,p.r,0,0,s)};put(L.car,A.x,L.y,A.z,0);{const q=Math.max(L.at===0||L.go!==null?L.D[0].open:0,L.at===1||L.go!==null?L.D[1].open:0),u=q*q*(3-2*q)*.63;for(const l of L.inn)put(l,A.x+l.sd*u,L.y,A.z+A.d/2+.002,l.sd>0?0:Math.PI)}for(const d of L.D)if(all||d.mv)for(const l of d.L){const u=d.open*d.open*(3-2*d.open)*.63;put(l,A.x+l.sd*u,(d.i?A.y1:A.y0),A.z+A.d/2+(l.sd>0?.045:.045),l.sd>0?0:Math.PI)}L.px=o.x;L.pz=o.z;L.pr=o.r;L.py=o._y},
+  drawLifts(o){const R=this.R,e=o.eye;for(const L of this.lifts||[]){const q=L.o;if(q._gone)continue;if(q.x!==L.px||q.z!==L.pz||q.r!==L.pr||q._y!==L.py)this.setLift(L,1);for(const p of L.P){if((p.x-e[0])**2+(p._y-e[1])**2+(p.z-e[2])**2>3600||!R.sees(p.x,p._y+1.2,p.z,2))continue;R.dt=null;for(const m of TYPES[p.t].parts)R.add(m,p._m)}}}
+});
+{const h=World.prototype.hang,d=World.prototype.drawDoors;World.prototype.hang=function(){h.call(this);this.hangLifts()};World.prototype.drawDoors=function(o){d.call(this,o);this.drawLifts(o)}}
+Object.assign(Play.prototype,{
+  // where you are, seen from the elevator: x and z from the middle of the car, y from its lower floor
+  liftAt(L,x=this.p.x,z=this.p.z){const[a,b]=this.w.loc(L.o,x,z);return[a-L.A.x,b-L.A.z]},
+  inLift(L){const p=this.p,[x,z]=this.liftAt(L);return Math.abs(x)<1.12&&Math.abs(z)<1.16&&Math.abs(p.y-L.car._y)<1.1},
+  liftThing(){const p=this.p;for(const L of this.w.lifts||[]){if(L.o._gone||Math.abs(L.o.x-p.x)>9||Math.abs(L.o.z-p.z)>9)continue;if(this.inLift(L)){if(L.go!==null)return null;return{text:L.at?'Go down':'Go up',go:()=>this.sendLift(L,1-L.at)}}const[x,z]=this.liftAt(L);if(Math.abs(x)>1.5||z<1.1||z>4.3)continue;for(const i of[0,1])if(Math.abs(p.y-(L.o._y+(i?L.A.y1:L.A.y0)*(L.o.s||1)))<1){if(L.go!==null)return null;const d=L.D[i];if(L.at===i)return d.want?null:{text:'Open the elevator',go:()=>{d.want=1;L.hold=7;this.fx('beep',{v:.6});this.liftFx(L)}};return{text:'Call the elevator',go:()=>this.sendLift(L,i)}}}return null},
+  sendLift(L,i){L.go=i;L.hold=0;for(const d of L.D)d.want=0;this.fx('beep',{v:.7});this.liftFx(L)},
+  liftFx(L,v=1){if(Math.hypot(L.o.x-this.p.x,L.o.z-this.p.z)<30)this.fx('door',{at:[L.car.x,this.p.y+1,L.car.z],rate:.62,v:.8*v})},
+  stepLifts(dt){const w=this.w,p=this.p;for(const L of w.lifts||[]){const o=L.o,A=L.A;if(o._gone)continue;const inside=!p.ride&&!p.dead&&this.inLift(L),[x,z]=this.liftAt(L),door=!p.ride&&Math.abs(x)<1&&z>.8&&z<1.7;let ch=false;
+      for(const d of L.D){d.mv=false;const here=L.at===d.i&&L.go===null,lev=Math.abs(p.y-(o._y+(d.i?A.y1:A.y0)*(o.s||1)))<1;if(!d.want&&d.open>0&&door&&lev)d.want=1;if(d.want&&here&&L.go===null){if((L.hold-=dt)<0&&!(door&&lev)&&!inside){d.want=0;this.liftFx(L)}}if(d.open!==d.want){d.open=clamp(d.open+Math.sign(d.want-d.open)*dt*1.25,0,1);d.mv=ch=true;if(d.open===0||d.open===1)w.ver++}}
+      // it leaves only when both doors are shut
+      if(L.go!==null){const to=L.go?A.y1:A.y0,e=to-L.y,shut=L.D.every(d=>d.open===0);if(!shut){if(door)L.hold=0}else{const want=Math.sign(e)*Math.min(5.2,.35+Math.abs(e)*1.5);L.v+=clamp(want-L.v,-3.4*dt,3.4*dt);if(Math.abs(e)<.012||Math.abs(L.v*dt)>=Math.abs(e)){L.y=to;L.v=0;L.at=L.go;L.go=null;L.D[L.at].want=1;L.hold=7;this.fx('beep',{at:[L.car.x,o._y+to+1.6,L.car.z],v:1,rate:.8});if(!this.sx)this.snd.tone(880,880,.18,.12);this.liftFx(L);w.ver++}else L.y+=L.v*dt;ch=true}}
+      if(!ch)continue;w.setLift(L);if(inside){p.y=L.car._y;p.vy=0;if(p.shk!==undefined&&L.v)p.shk=Math.max(p.shk,.012)}}}
+});
+{const S=Play.prototype.step,N=Play.prototype.nearThing;Play.prototype.step=function(dt){S.call(this,dt);if(this.w.lifts?.length)this.stepLifts(dt)};Play.prototype.nearThing=function(){return this.liftThing()||N.call(this)}}

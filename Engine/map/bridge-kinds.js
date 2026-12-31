@@ -1,0 +1,58 @@
+"use strict";
+// ALL KINDS OF BRIDGES: beside the concrete and the steel truss bridge of map/spans.js an old stone bridge with arches, a steel arch, a suspension bridge, a
+// cable-stayed bridge and a wooden trestle. All of them carry roads and rails, stand clear of what runs below, and fall like the others
+// (human-player/falling-bridges.js). w.st: which kind. For roads and rails that build their own bridges: w.bs
+const BRK=[
+  {id:'concrete',n:'Concrete bridge',t:'A deck on round columns.'},
+  {id:'steel',n:'Steel truss bridge',t:'Between two steel frames, good for rails.',top:2.1},
+  {id:'stone',n:'Stone arch bridge',t:'Old masonry with round arches. The higher it is, the larger the arches.'},
+  {id:'bow',n:'Steel arch bridge',t:'The deck hangs from steel arches. Few columns.',top:10},
+  {id:'susp',n:'Suspension bridge',t:'Two towers, two cables, a long free span.',top:14},
+  {id:'stay',n:'Cable-stayed bridge',t:'Straight cables fan out from tall pylons.',top:14},
+  {id:'wood',n:'Wooden trestle bridge',t:'Timber frames close together, for small roads and old railways.'}],BRKO=Object.fromEntries(BRK.map(k=>[k.id,k])),BRNEW=new Set(['stone','bow','susp','stay','wood']);
+Object.assign(World.prototype,{
+  // how much higher than its deck a bridge is, beyond what a train needs: something that crosses above has to clear it
+  spanTop(v){return BRKO[v.st]?.top||0},
+  // half the length of one arch, height of arch or tower
+  bowRise(l){return clamp(l*.19,4.2,15)},
+  towerH(w){const n=this.way(w).L.length-1,l=n*WS;return w.st==='stay'?clamp(l*.17+7,13,46):clamp(l*.085+7,11.5,34)},
+  // where the supports should stand, as rows of the bridge; null: the usual columns
+  pierPlan(w){if(!BRNEW.has(w.st))return null;const{L,Y}=this.way(w),n=L.length-1,T=n*WS;let h=0;for(let i=2;i<n-1;i+=3)h=Math.max(h,Y[i]-this.h(...L[i]));const even=l=>{const k=Math.max(1,Math.round(T/l));return Array.from({length:k+1},(_,i)=>i/k*n)};
+    if(w.st==='susp')return(T>84?[.24,.76]:[.3,.7]).map(k=>k*n);if(w.st==='stay')return(T<170?[.5]:[.27,.73]).map(k=>k*n);if(w.st==='bow')return even(T>70?54:T);if(w.st==='wood')return even(6);return even(clamp(h*1.35,9,24))},
+  // boxes a support is made of: [x0, z0, x1, z1] across and along, and how far it goes up beyond the deck
+  pierBox(w){const c=w.w/2;switch(w.st){case'stone':return{b:[[-c-.45,-1,c+.45,1]],up:-1};case'susp':case'stay':{const e=c+1.25;return{b:[[-e-.85,-1.1,-e+.85,1.1],[e-.85,-1.1,e+.85,1.1]],up:this.towerH(w)}}case'wood':return{b:[[-c*.95-.2,-.2,-c*.95+.3,.2],[-c*.35-.2,-.2,-c*.35+.2,.2],[c*.35-.2,-.2,c*.35+.2,.2],[c*.95-.3,-.2,c*.95+.2,.2]],up:-.6}}return null},
+  // ---- what it looks like. Z: only this piece of the deck, which is falling
+  kindMesh(w,O,Z){const R=this.spanRows(w),n=R.length,c=w.w/2,st=w.st,U=[0,1,0],cut=Z?null:this.cutB?.get(w.u),gone=(a,b=a)=>!!cut&&cut.some(q=>b>q[0]&&a<q[1]),sup=Z?[]:this.piers(w);
+    const row=s=>{s=clamp(s,0,n-1);const i=Math.min(n-2,Math.floor(s)),f=s-i,a=R[i],b=R[i+1];return{c:v3.mix(a.c,b.c,f),S:v3.norm(v3.mix(a.S,b.S,f)),T:v3.norm(v3.mix(a.T,b.T,f))}},P=(s,t,y)=>{const r=row(s);return[r.c[0]+r.S[0]*t,r.c[1]+y,r.c[2]+r.S[2]*t]},gy=(s,t)=>{const p=P(s,t,0);return this.h(p[0],p[2])-p[1]};
+    let m=null;const s0=Z?Z.a:0,s1=Z?Z.b:n-1,put=()=>{if(m&&m.n)O.push(this.spanPiece(m.build(this.R.gl),w));m=new Mesh()},bar=(a,b,S,hw,y0,y1,col,mt)=>beam(m,a,b,S,U,hw,y0,y1,col,mt);put();
+    // colours: 0x stone, its joints, steel, painted steel, timber, dark timber
+    const ST=0x9b9080,SD=0x857b6c,CN=0xa3a198,CD=0x87857d,RD=0x8a3f33,BL=0x55686e,GR=0x5e6a5b,TI=0x80664a,TD=0x67523c,steel=st==='bow'?GR:st==='susp'?RD:BL;
+    for(let s=s0;s<s1;s+=30){const e=Math.min(s1,s+30);for(let i=s;i<e;i++){if(gone(i,i+1))continue;const a=R[i],b=R[i+1],at=(r,t,y)=>[r.c[0]+r.S[0]*t,r.c[1]+y,r.c[2]+r.S[2]*t];
+        if(st==='wood'){for(let k=0;k<4;k++){const f=v3.mix(at(a,0,0),at(b,0,0),k/4+.01),g=v3.mix(at(a,0,0),at(b,0,0),k/4+.24);beam(m,f,g,a.S,U,c+.3,-.14,0,hash(i*4+k,3.7)<.5?TI:TD,3)}for(const t of[-.8,-.27,.27,.8])bar(at(a,t*c,0),at(b,t*c,0),a.S,.14,-.55,-.13,TD,3);for(const g of[-1,1]){const q=at(a,g*(c+.18),0);beam(m,q,[q[0],q[1]+1.1,q[2]],a.S,a.T,.07,-.07,.07,TD,3);for(const y of[.55,1.05])bar(at(a,g*(c+.18),y),at(b,g*(c+.18),y),a.S,.045,-.07,.07,TI,3)}}
+        else if(st==='stone'){beam(m,at(a,0,0),at(b,0,0),a.S,U,c+.45,-.55,0,CD,2,b.S);for(const g of[-1,1]){bar(at(a,g*(c+.25),0),at(b,g*(c+.25),0),a.S,.22,-.02,.95,ST,2);bar(at(a,g*(c+.25),.95),at(b,g*(c+.25),.95),a.S,.29,0,.13,SD,2);bar(at(a,g*(c+.5),-.55),at(b,g*(c+.5),-.55),a.S,.12,0,.2,SD,2)}}
+        else{beam(m,at(a,0,0),at(b,0,0),a.S,U,c+.35,-.38,0,CN,2,b.S);for(const g of[-1,1]){bar(at(a,g*(c+.5),0),at(b,g*(c+.5),0),a.S,.18,-1.15,.12,steel,0);bar(at(a,g*(c+.28),1.02),at(b,g*(c+.28),1.02),a.S,.04,-.04,.04,0xb4b8b2,4);bar(at(a,g*(c+.28),.6),at(b,g*(c+.28),.6),a.S,.025,-.025,.025,0xb4b8b2,4);const q=at(a,g*(c+.28),0);beam(m,q,[q[0],q[1]+1.04,q[2]],a.S,a.T,.035,-.035,.035,0xb4b8b2,4)}if(i%3===0)beam(m,at(a,-c-.4,-.62),at(a,c+.4,-.62),a.T,U,.14,-.42,.24,steel,0)}
+        if(Z?.top)beam(m,at(a,0,0),at(b,0,0),a.S,U,Z.top[0],0,.035,Z.top[1],2,b.S)}put()}
+    if(Z)return;const B=sup.map(p=>p.i),fallen=i=>!!cut&&cut.some(q=>i>q[0]&&i<q[1]);
+    // supports
+    for(const p of sup){const r=R[p.i],at=(t,y,d=0)=>[r.c[0]+r.S[0]*t+r.T[0]*d,r.c[1]+y,r.c[2]+r.S[2]*t+r.T[2]*d],g0=p.y-r.c[1],down=fallen(p.i),stub=g0+Math.min(p.h*.35,1+2*hash(p.i,w.p[0][0]));
+      if(st==='stone'){const y1=down?stub:-.9;beam(m,at(0,g0-1.4),at(0,y1),r.S,r.T,c+.45,-.95,.95,ST,2);beam(m,at(0,g0-1.4),at(0,g0+.9),r.S,r.T,c+.85,-1.35,1.35,SD,2);if(!down)beam(m,at(0,-1.7),at(0,-1.45),r.S,r.T,c+.6,-1.1,1.1,SD,2)}
+      else if(st==='wood'){const y1=down?stub:-.55;for(const t of[-.95,-.35,.35,.95]){const f=at(t*c*1.12,g0-.8),q=down?v3.mix(f,at(t*c,-.55),clamp((y1-g0)/Math.max(.5,-.55-g0),.1,1)):at(t*c,y1);m.tube([f,q],[.19,.16],8,TD,{mt:3,cap:.02})}if(!down){beam(m,at(-c-.3,-.55),at(c+.3,-.55),r.T,U,.2,-.32,0,TI,3);const H=-.9-g0,k=Math.max(1,Math.round(H/3.6));for(let j=0;j<k;j++){const a=g0+.2+(H-.2)*j/k,b=g0+.2+(H-.2)*(j+1)/k,e=c*1.02;beam(m,at(-e,a,.18),at(e,b,.18),r.T,U,.04,-.11,.11,TI,3);beam(m,at(e,a,-.18),at(-e,b,-.18),r.T,U,.04,-.11,.11,TI,3);if(j)for(const d of[.2,-.2])beam(m,at(-e,a,d),at(e,a,d),r.T,U,.045,-.12,.12,TI,3)}}}
+      else if(st==='bow'){const y1=down?stub:-2.1;if(!down)beam(m,at(-c-.9,-1.15),at(c+.9,-1.15),r.T,U,1.15,-1,0,CD,2);for(const t of this.pierT(c))m.tube([at(t*c,g0-1.2),at(t*c,y1)],[1.05,.92],18,CN,{mt:2,cap:.02});beam(m,at(-c*.62-1.6,g0+.3),at(c*.62+1.6,g0+.3),r.T,U,1.4,-1.7,.35,CD,2)}
+      else{const H=this.towerH(w),e=c+1.25,col=st==='stay'?CN:RD,mt=st==='stay'?2:0;for(const g of[-1,1]){if(down){beam(m,at(g*e,g0-1.4),at(g*e,stub),r.S,r.T,.8,-1,1,col,mt);continue}beam(m,at(g*e,g0-1.4),at(g*e,g0+.7),r.S,r.T,1.5,-1.9,1.9,CD,2);if(st==='stay'){const f=.35;beam(m,at(g*e,g0),at(g*e,H*.45),r.S,r.T,.75,-1.05,1.05,col,mt);beam(m,at(g*e,H*.45),at(g*e*(1-f),H),r.S,r.T,.62,-.9,.9,col,mt)}else{beam(m,at(g*e,g0),at(g*e,H),r.S,r.T,.62,-.8,.8,col,mt);beam(m,at(g*e,H),at(g*e,H+.5),r.S,r.T,.8,-1,1,CD,mt)}}
+        if(!down){beam(m,at(-e,-1.25),at(e,-1.25),r.T,U,.8,-.9,0,col,mt);if(st==='stay')beam(m,at(-e*.66,H-.5),at(e*.66,H-.5),r.T,U,.7,-.9,.4,col,mt);else{for(const y of[H-1,Math.max(7.4,H*.62)])beam(m,at(-e,y),at(e,y),r.T,U,.5,-.55,.55,col,mt);const a=Math.max(7.9,H*.62+.5),b=H-1.5;if(b-a>2){for(const g of[-1,1])beam(m,at(-e*g,a),at(e*g,b),r.T,U,.2,-.2,.2,col,mt)}}}}
+      if(m.n>24e3)put()}
+    put();
+    // between them
+    const seg=(a,b,f)=>{for(let k=0;k<b.length-1;k++)f(b[k],b[k+1])},E=[0,...B.filter(i=>i>2&&i<n-3),n-1];
+    if(st==='stone')seg(0,E,(a,b)=>{if(gone(a,b))return;const l=(b-a)*WS,K=Math.max(6,Math.round(l/1.6)),pa=a?.95/WS:0,pb=b<n-1?.95/WS:0,A=a+pa,D=b-pb,hw=(D-A)*WS/2;let dep=0;for(const s of[a,b])if(s>0&&s<n-1)dep=Math.max(dep,-gy(s,0));if(!dep)dep=Math.max(2.4,-gy((a+b)/2,0));const rise=clamp(Math.min(hw,dep-1.6),.8,14),y=s=>{const u=clamp((s-(A+D)/2)*WS/hw,-1,1);return-.95-rise*(1-Math.sqrt(Math.max(0,1-u*u)))},q=c+.38;let i0=0;for(let k=0;k<K;k++){/* finer towards the springing, where the curve is steep */const f=v=>(1-Math.cos(v*Math.PI))/2,s=lerp(A,D,f(k/K)),z=lerp(A,D,f((k+1)/K)),u=y(s),v=y(z);m.mt=2;for(const g of[-1,1]){const ref=P((s+z)/2,0,-.8);m.quad(P(s,g*q,-.5),P(z,g*q,-.5),P(z,g*q,v),P(s,g*q,u),ST,ref);/* the ring of cut stones round the arch */beam(m,P(s,g*(q+.05),u+.32),P(z,g*(q+.05),v+.32),row(s).S,U,.06,-.34,.18,k%2?SD:0xa89d8b,2)}m.quad(P(s,-q,u),P(s,q,u),P(z,q,v),P(z,-q,v),SD,P((s+z)/2,0,20));i0++}if(m.n>24e3)put()});
+    if(st==='bow')seg(0,E,(a,b)=>{const l=(b-a)*WS;if(l<16||gone(a,b))return;const H=this.bowRise(l),K=Math.max(8,Math.round(l/3.4)),y=u=>4*H*u*(1-u);for(const g of[-1,1]){const e=g*(c+.5);for(let k=0;k<K;k++){const u=k/K,v=(k+1)/K;beam(m,P(lerp(a,b,u),e,y(u)+.05),P(lerp(a,b,v),e,y(v)+.05),row(lerp(a,b,u)).S,U,.3,-.38,.38,GR,0);if(k&&y(u)>1.4){const s=lerp(a,b,u);m.tube([P(s,e,.05),P(s,e,y(u))],[.055,.055],6,0x4d5a4c,{mt:0,cap:0})}}}for(let k=1;k<K;k++){const u=k/K,v=(k+1)/K;if(y(u)<7)continue;const s=lerp(a,b,u);beam(m,P(s,-c-.5,y(u)),P(s,c+.5,y(u)),row(s).T,U,.16,-.2,.2,GR,0);if(y(v)>=7&&k<K-1){const z=lerp(a,b,v);for(const g of[-1,1])beam(m,P(s,-g*(c+.5),y(u)),P(z,g*(c+.5),y(v)),row(s).S,U,.08,-.1,.1,GR,0)}}put()});
+    if(st==='susp'&&B.length&&!B.some(fallen)&&!cut){const H=this.towerH(w)+.3,e=c+1.25,K=(a,b,fa,fb,sag)=>{const m_=Math.max(4,Math.round((b-a)/1.5)),y=u=>lerp(fa,fb,u)-4*sag*u*(1-u);for(const g of[-1,1]){const Q=[];for(let k=0;k<=m_;k++)Q.push(P(lerp(a,b,k/m_),g*e,y(k/m_)));m.tube(Q,Q.map(()=>.17),8,0x3f4446,{mt:4,cap:0});for(let k=1;k<m_;k++){const u=k/m_,s=lerp(a,b,u),t=y(u);if(t>.8){m.tube([P(s,g*e,t),P(s,g*e,-.2)],[.035,.035],5,0x3f4446,{mt:4,cap:0});beam(m,P(s,g*(c+.4),-.35),P(s,g*(e+.12),-.35),row(s).T,U,.09,-.12,.12,RD,0)}}}put()};
+      const T=[...B].sort((a,b)=>a-b);K(0,T[0],.4,H,Math.min(1.6,H*.08));for(let k=0;k<T.length-1;k++)K(T[k],T[k+1],H,H,H-1.7);K(T[T.length-1],n-1,H,.4,Math.min(1.6,H*.08));for(const[s,d]of[[0,1],[n-1,-1]]){const r=R[s];for(const g of[-1,1]){const q=P(s,g*e,0);beam(m,[q[0]-r.T[0]*d*2.4,q[1]-3,q[2]-r.T[2]*d*2.4],[q[0]+r.T[0]*d*1.4,q[1]-3,q[2]+r.T[2]*d*1.4],r.S,U,1.1,-2,3.9,CD,2)}}}
+    if(st==='stay'&&B.length){const H=this.towerH(w),e=c+1.25;for(const p of B){if(fallen(p))continue;const T=[...B].sort((a,b)=>a-b),i=T.indexOf(p),lo=i?(T[i-1]+p)/2:0,hi=i<T.length-1?(p+T[i+1])/2:n-1;for(const[z,d]of[[lo,-1],[hi,1]]){const N=Math.max(3,Math.min(13,Math.floor(Math.abs(z-p)/3.2)));for(let k=1;k<=N;k++){const s=p+(z-p)*(k/N)*.965;if(gone(s-.5,s+.5)||gone(Math.min(p,s),Math.max(p,s)))continue;const f=.62+.34*(k/N),y=H*f,x=e*(1-.35*clamp((f-.45)/.55,0,1));for(const g of[-1,1])m.tube([P(p,g*x,y),P(s,g*(c+.5),.05)],[.07,.07],6,0xc9ccc6,{mt:4,cap:0})}}}put()}
+    // walls that hold the ground at both ends, and what sticks out where it broke
+    for(const[i,g]of[[0,1],[n-1,-1]])if(!B.includes(i)){const r=R[i],b=[r.T[0]*g*1.2,0,r.T[2]*g*1.2],q=t=>v3.add(P(i,t,-.4),b);beam(m,q(-c-.7),q(c+.7),r.T,U,.55,-4.2,0,st==='stone'||st==='wood'?ST:CN,2)}
+    if(cut&&st!=='wood')for(const q of cut)for(const[i,g]of[[q[0],1],[q[1],-1]])if(i>0&&i<n-1)this.rebars(m,R[i],(r,t,y)=>[r.c[0]+r.S[0]*t,r.c[1]+y,r.c[2]+r.S[2]*t],-.2,c,g);put()}
+});
+{const W=World.prototype,{bridgeMesh,pierCols}=W;W.bridgeMesh=function(w,O,Z){return BRNEW.has(w.st)?this.kindMesh(w,O,Z):bridgeMesh.call(this,w,O,Z)};
+  // how wide a support is, for the search of a free place
+  W.pierCols=function(w){const q=this.pierBox(w);return q?[q.b[0][0]+.85,0,q.b[q.b.length-1][2]-.85]:pierCols.call(this,w)}}

@@ -1,0 +1,44 @@
+"use strict";
+// HEAVY RAIN, as in a photograph of a downpour: beyond the single drops of map/falling.js hang four curtains of long streaks, from 7 to 42 m away, slanted by the wind and
+// thicker where a gust drives them. Roads and floors are white with splashes and spray (pelt in materials/shaders.js), and water runs down from the edges of the roofs near you
+const RUNOFF={n:160,far:40,no:/^(runway|taxiway|helipad|mast|radio|radar|radome|tank|watertower|tower|bunker)/};
+const FRV=()=>`#version 300 es
+${COMMON}
+in vec2 q;out vec4 o;uniform sampler2D D;uniform vec3 X,Y,Z,rc;uniform vec2 tn,of,nf;uniform vec4 rw;uniform float fd_;// fd_: seconds from one picture to the next. rw: metres to the side for each metre a drop falls, size of a point, how hard it rains
+float opn(vec3 p){vec3 c=(MS*vec4(p,1)).xyz;vec2 e=abs(c.xy-.5);return onS.z<=0.||max(e.x,e.y)>.49?1.:textureLod(sS,c-vec3(0,0,.0012),0.);}
+void main(){vec2 k=(q+of)*tn;vec3 dv=X*k.x+Y*k.y-Z,d=normalize(dv);float z=textureLod(D,q*.5+.5,0.).r,s=.5;if(z>=.0601){z=(z-.06)/.94*2.-1.;s=z>=.99999?1e5:2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x))*length(dv);}
+ // everything is measured along the way the rain falls, not straight up: so the streaks are straight and parallel in the world, however strong the wind is, and never bend
+ float a=0.;vec3 up=normalize(vec3(-rw.x,1.,-rw.y)),e1=normalize(cross(up,vec3(0,0,1))),e2=cross(up,e1),dl=vec3(dot(d,e1),dot(d,up),dot(d,e2));float hz=length(dl.xz);if(hz>.42&&s>7.){float az=atan(dl.z,dl.x)/6.2831853;vec2 ri=inR(d);
+  for(int i=0;i<4;i++){float R=i==0?7.:i==1?13.:i==2?24.:42.,t=R/hz;if(t>s||t>ri.x&&t<ri.y)continue;vec3 p=eye+d*t;if(opn(p)<.5)continue;
+   float sp=R*.0095+.018,N=floor(6.2831853*R/sp),y=dl.y*t,u=az*N,id=floor(u),fu=u-id,iw=mod(id,N),h=h2(vec2(iw,float(i)*17.+3.)),sp_=7.5+2.5*h,Lc=1.35+R*.045,v=(y+time*sp_)/Lc+h*31.,iy=mod(floor(v),509.),fv=fract(v),ha=h2(vec2(iw+iy*7.,iy+float(i)*5.)),hb=h2(vec2(iy+3.,iw*1.7+float(i)));
+   if(ha>.42+.40*rw.w)continue;float hw=max(.0014,.62*t*rw.z),dx=abs(fu-.2-.6*hb)*sp,l=clamp(sp_*fd_*(.80+.45*hb)/Lc,.06,.42),g=textureLod(nA,(p.xz-wnd_*time*2.)/71.+float(i)*.23,0.).r;
+   a+=smoothstep(t,t*1.55+1.5,s)*smoothstep(hw*1.25,hw*.2,dx)*min(1.,.0095/hw)*smoothstep(0.,.07,fv)*smoothstep(l,l*.45,fv)*(.25+1.0*smoothstep(.32,.68,g));}
+  a*=smoothstep(.45,.80,hz);}
+ a=clamp(a*rw.w*.21,0.,.28);o=vec4(rc*a,a);}`;
+// water from a roof: single drops that fall from a few places in every metre of the edge, faster and longer the farther they have fallen. No curtain: between them you see the wall.
+// A: place at the edge above, height of the ground; B: along the edge, its number, how much
+const RDROP=16,VRF=`#version 300 es
+precision highp float;precision highp int;layout(location=0)in vec4 A;layout(location=1)in vec4 B;uniform mat4 VP;uniform vec3 eye,wnd;uniform float time,px_;out vec2 u;flat out float al;
+float h1(float x){return fract(sin(x*91.345+7.13)*4375.85);}
+void main(){int n=gl_VertexID/6,i=gl_VertexID-n*6;float f=float(n)+B.z*3.7,a=h1(f),b=h1(f+11.3),c=h1(f+29.1),H=A.y-A.w,sp=floor(a*5.)/5.+.1+(b-.5)*.03;u=vec2(i==1||i==2||i==4?1.:-1.,i==2||i==4||i==5?1.:-1.);
+ // it hangs on the edge for a moment, lets go, and falls
+ float T=sqrt(H/4.9)+.15+.55*c,t=fract(time/T+b)*T-.15-.4*c,y=4.9*t*t;al=0.;gl_Position=vec4(2,2,2,1);if(a>B.w||t<0.||y>H)return;
+ vec3 p=vec3(A.x+B.x*(sp-.5),A.y-y,A.z+B.y*(sp-.5));p.xz+=wnd.xy*wnd.z*.35*t*t;float d=distance(p,eye),w=max(.0022,d*px_*.55),l=.012+clamp(9.8*t*.014,0.,.11);al=.60*min(1.,.0032/w)*(1.-smoothstep(26.,44.,d))*smoothstep(1.,2.2,d);if(al<.02)return;
+ vec3 V=normalize(eye-p),s_=normalize(cross(vec3(0,1,0),V)+1e-5);gl_Position=VP*vec4(p+s_*u.x*w+vec3(0,u.y*l,0),1);}`,
+FRF=()=>`#version 300 es
+precision highp float;in vec2 u;flat in float al;out vec4 o;uniform vec3 rc;void main(){float a=al*(1.-u.x*u.x)*(1.-u.y*u.y);o=vec4(rc*a,a);}`;
+{const R=Renderer.prototype,{uni,falling}=R,rainOf=(r,S)=>{const W=S.wx,E=S.env;if(!W||!(W.rain>0)||S.bg||S.flat||S.fogD===0)return 0;const c=E.cl;return sstep(.45,2.2,W.rain)*(c?1-sstep(lerp(cloudFoot(c),cloudTop(c),.2),lerp(cloudFoot(c),cloudTop(c),.6),S.eye[1]):1)};
+  R.uni=function(p,S,...a){uni.call(this,p,S,...a);const u=p.u;if(u.rnS_)this.gl.uniform4f(u.rnS_,rainOf(this,S),0,0,0)};
+  // the edges of a roof where water runs off: the lowest ones, a piece for every metre
+  const EV=new WeakMap(),eaves=(w,o)=>{const T=TYPES[o.t],b=T.bb,s=o.s||1,k=[o.x,o.z,o.r,o._y,s].join(),old=EV.get(o);if(old?.k===k)return old.L;const L=[],E=[],at=(x,z)=>[o.x+(x*o._c+z*o._s)*s,o.z+(z*o._c-x*o._s)*s],top=o._y+b[4]*s+1.5;
+    for(const[ax,az,bx,bz,ix,iz]of[[b[0],b[2],b[3],b[2],0,1],[b[0],b[5],b[3],b[5],0,-1],[b[0],b[2],b[0],b[5],1,0],[b[3],b[2],b[3],b[5],-1,0]]){const l=Math.hypot(bx-ax,bz-az)*s,n=Math.min(40,Math.max(1,Math.round(l))),P=[];let sum=0;for(let i=0;i<n;i++){const f=(i+.5)/n,x=ax+(bx-ax)*f,z=az+(bz-az)*f;let y=-1e9;const[X,Z]=at(x-ix*.06/s,z-iz*.06/s),g0=w.h(X,Z);for(const q of[.15,.5,.95]){const[u,v]=at(x+ix*q/s,z+iz*q/s);y=Math.max(y,w.floor(u,v,top))}if(y<g0+2)continue;sum+=y;P.push([X,y,Z,Math.max(g0,w.floor(X,Z,y-.7))])}if(P.length>n*.5){const c=at(bx,bz),a=at(ax,az),q=Math.hypot(c[0]-a[0],c[1]-a[1])||1;E.push({y:sum/P.length,P,d:[(c[0]-a[0])/q*l/n,(c[1]-a[1])/q*l/n]})}}
+    const lo=Math.min(...E.map(e=>e.y));for(const e of E)if(e.y<=lo+.4)for(const p of e.P){const h=hash(p[0]*3.1,p[2]*1.7);if(h<.14||p[1]-p[3]<1.6)continue;L.push([p[0],p[1]+.02,p[2],p[3],e.d[0],e.d[1],h*50,.55+.45*hash(p[2]*2.3,p[0])])}EV.set(o,{k,L});return L};
+  R.runoff=function(S,k){const w=this.wld,gl=this.gl,e=S.eye;if(!w?.M||!S.fall)return;const now=performance.now(),q=this.rf0||(this.rf0={n:0,t:0,b:gl.createBuffer(),v:gl.createVertexArray(),a:new Float32Array(RUNOFF.n*8)});
+    if(!q.ok){q.ok=1;gl.bindVertexArray(q.v);gl.bindBuffer(gl.ARRAY_BUFFER,q.b);gl.bufferData(gl.ARRAY_BUFFER,q.a.byteLength,gl.DYNAMIC_DRAW);for(const i of[0,1]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,i*16);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null)}
+    if(now-q.t>450){q.t=now;const C=[];for(const o of w.all()){const T=TYPES[o.t];if(!T||T.cat!==0||o._gone||!T.bb||!T.c||RUNOFF.no.test(o.t))continue;const d=Math.hypot(o.x-e[0],o.z-e[2])-(T.rad||6);if(d<RUNOFF.far&&(T.bb[3]-T.bb[0])>2.2&&(T.bb[5]-T.bb[2])>2.2)C.push([d,o])}C.sort((a,b)=>a[0]-b[0]);q.n=0;let made=0;for(const[,o]of C){if(!EV.has(o)&&++made>1){q.t=now-400;break}for(const p of eaves(w,o)){if(q.n>=RUNOFF.n)break;q.a.set(p,q.n++*8)}}if(q.n){gl.bindBuffer(gl.ARRAY_BUFFER,q.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,q.a,0,q.n*8)}}
+    if(!q.n)return;if(!this.pRF){this.step='water from roofs';this.pRF=this.prog(VRF,FRF());return}if(!this.ready(this.pRF))return;this.uni(this.pRF,S,this.VP);const u=this.pRF.u;gl.uniform3fv(u.rc,rainCol(S.env).map(v=>v*k));if(u.px_)gl.uniform1f(u.px_,2/(this.P[5]*this.H));if(u.wnd)gl.uniform3fv(u.wnd,S.env.wnd);gl.disable(gl.CULL_FACE);gl.bindVertexArray(q.v);gl.uniform1f(u.time,S.time||0);gl.drawArraysInstanced(gl.TRIANGLES,0,6*RDROP,q.n);gl.bindVertexArray(null)};
+  R.curtains=function(S,k){const gl=this.gl,A=this.main,P=this.P,V=this.V,w=S.env.wnd;if(!this.pRV){this.step='curtains of rain';this.pRV=this.prog(VQ,FRV());return}if(!this.ready(this.pRV))return;if(!A.fc){A.fc=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,A.fc);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,A.t,0)}
+    this.uni(this.pRV,S,this.VP);const u=this.pRV.u;gl.uniform3f(u.X,V[0],V[4],V[8]);gl.uniform3f(u.Y,V[1],V[5],V[9]);gl.uniform3f(u.Z,V[2],V[6],V[10]);gl.uniform2f(u.tn,1/P[0],1/P[5]);gl.uniform2f(u.of,P[8],P[9]);gl.uniform2f(u.nf,this.near,this.far);if(u.fd_)gl.uniform1f(u.fd_,clamp(window.perimeter?.ema||.02,1/60,1/24));gl.uniform4f(u.rw,w[0]*w[2]*.42,w[1]*w[2]*.42,2/(P[5]*this.H),k);gl.uniform3fv(u.rc,rainCol(S.env).map(v=>v*1.12));if(u.wnd_)gl.uniform2f(u.wnd_,w[0]*(.5+2.2*w[2]),w[1]*(.5+2.2*w[2]));
+    gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.depthMask(false);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,A.d);gl.uniform1i(u.D,0);gl.bindFramebuffer(gl.FRAMEBUFFER,A.fc);gl.viewport(0,0,this.W,this.H);gl.bindVertexArray(this.eV);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,A.f);gl.viewport(0,0,this.W,this.H);gl.enable(gl.DEPTH_TEST)};
+  R.falling=function(S){const k=rainOf(this,S);if(k>.05&&this.qi>0&&this.hdr&&!this.compat&&!S.md&&!S.view&&S.fall&&!this.go.no('rain')&&!this.noHR)try{gl_blend(this.gl);if(k>.35)this.runoff(S,1);this.curtains(S,k);gl_blend(this.gl)}catch(e){console.warn('heavy rain',e);this.noHR=true;this.gl.bindFramebuffer(this.gl.FRAMEBUFFER,this.main.f);this.gl.enable(this.gl.DEPTH_TEST)}return falling.call(this,S)};
+  const gl_blend=gl=>{gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false)}}
