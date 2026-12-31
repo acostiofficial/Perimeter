@@ -41,7 +41,7 @@ Object.assign(Ride.prototype,{
   rocket(V){const G=this.G,R=G.R,i=this.D.sal-this.rk,b=V.P.pop();if(!b){this.vol=null;return}this.rk--;const a=this.tube(i,RL.zf),k=this.tube(i,RL.zb-.2),q=arc(a,b),c=Math.cos(q.e),d=[Math.sin(q.h)*c,Math.sin(q.e),Math.cos(q.h)*c];G.salvo.r.push({p:[...a],v:v3.mul(d,q.v),d,t:0,T:q.T,n:0,b,skip:this.b,go:Math.min(1.5,q.T*.42)});
     // fire out of the back of the box, dust off the ground
     this.muz=a;this.flash=.05;G.boom=[...a,1.6];for(let j=0;j<4;j++)R.puff({x:k[0],y:k[1],z:k[2],vx:-d[0]*rnd(9,22)+rnd(-1,1),vy:-d[1]*rnd(3,9)+rnd(-.5,1.5),vz:-d[2]*rnd(9,22)+rnd(-1,1),size:rnd(.5,.9),grow:rnd(2,3.6),gd:1,life:rnd(1.1,2.4),r:.74,g:.72,b:.69,a:.5,add:4+rnd(.98),drag:2.4,up:.5,wx:.5});R.puff({x:k[0],y:k[1],z:k[2],vx:-d[0]*14,vy:-2,vz:-d[2]*14,size:.7,grow:5,life:.16,r:.5,a:1,add:2,drag:4});
-    G.fx('shot_sniper',{at:a,rate:rnd(.42,.5),v:1});G.fx('whiz',{at:a,rate:rnd(.38,.46),v:1.6});G.snd.noise(.7,1700,140,.6);this.kick(-.03,Math.cos(this.tu)*.05,Math.sin(this.tu)*.06);const p=G.p;if(p.shk!==undefined)p.shk=Math.max(p.shk,.2);if(this.rk<=0||!V.P.length){this.vol=null;G.say(this.rk?this.rk+' rockets left':'All rockets away',2.4)}}
+    if(G.sx?.has('shot_salvo'))G.fx('shot_salvo',{at:[a[0]+rnd(-9,9),a[1],a[2]+rnd(-9,9)],rate:rnd(.94,1.06),max:1500});else G.fx('shot_sniper',{at:a,rate:rnd(.42,.5),v:1});G.fx('whiz',{at:a,rate:rnd(.38,.46),v:1.6});G.snd.noise(.7,1700,140,.6);this.kick(-.03,Math.cos(this.tu)*.05,Math.sin(this.tu)*.06);const p=G.p;if(p.shk!==undefined)p.shk=Math.max(p.shk,.2);if(this.rk<=0||!V.P.length){this.vol=null;G.say(this.rk?this.rk+' rockets left':'All rockets away',2.4)}}
 });
 Object.assign(Play.prototype,{
   // ---- the rockets in the air
