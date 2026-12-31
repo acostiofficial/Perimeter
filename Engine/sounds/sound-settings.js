@@ -30,7 +30,7 @@ const sndKind=n=>/^(wind|rain|thunder|bird|crow|eagle|owl|flap|flush|peck|cricke
   S.loop=function(n,...a){return via(this,n,()=>loop.call(this,n,...a))};
   S.play=function(n,o={}){const r=via(this,n,()=>play.call(this,n,o));
     // outside, an explosion comes back from the hills, softer and duller the farther they are away. A shot does not: its recording has the open air in it already, and a copy of it sounded like a second shot
-    if(this.bus&&(this.L.ind||0)<.15&&this.n<14&&!o.back_&&n==='boom'){const e=SOUNDQ.v.echo/100;if(e>0&&(o.v??1)>.2){const c=o.at||[this.L.x,this.L.y,this.L.z],h=Math.random()*6.28;for(const[d,w,k]of[[150,0,.75],[265,2.3,.6]]){const a=h+w,big=1.7;via(this,n,()=>play.call(this,n,{...o,back_:1,wall:0,at:[c[0]+Math.sin(a)*d*big,c[1]+12,c[2]+Math.cos(a)*d*big],v:(o.v??1)*k*e,max:900}))}}}
+    if(this.bus&&(this.L.ind||0)<.15&&this.n<14&&!o.back_&&/^(boom|ex_(small|mid|big|huge|fuel))$/.test(n)){const e=SOUNDQ.v.echo/100;if(e>0&&(o.v??1)>.2){const c=o.at||[this.L.x,this.L.y,this.L.z],h=Math.random()*6.28;for(const[d,w,k]of[[150,0,.75],[265,2.3,.6]]){const a=h+w,big=1.7;via(this,n,()=>play.call(this,n,{...o,back_:1,wall:0,at:[c[0]+Math.sin(a)*d*big,c[1]+12,c[2]+Math.cos(a)*d*big],v:(o.v??1)*k*e*(n==='boom'?1:.6),max:900}))}}}
     return r};
   // one sound without a mission: menus, and what the sliders let you hear
   S.click=function(n,v=1,to=this.menuG,wet=0){if(!this.has(n)||!this.top)return;const ac=this.ac,B=this.b[n],s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime;s.buffer=B[Math.random()*B.length|0];const lp=this.lp[n];g.gain.value=v*(SFX[n]?.[0]??.4);s.connect(g);g.connect(to);

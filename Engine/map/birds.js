@@ -81,7 +81,7 @@ Object.assign(Play.prototype,{
   P.step=function(dt){step.call(this,dt);if(this.desk&&this.state==='run')try{this.birdStep(dt)}catch(e){if(!this.birdErr){this.birdErr=1;console.error(e)}}};
   P.items=function(){const r=items.call(this);if(this.desk)this.birdDraw();return r};
   // what is loud frightens them
-  F.fx=function(n,o){const r=fx.call(this,n,o);if(this.bd&&typeof n==='string'){const s=n.startsWith('shot_')?this.p&&!o?.at&&GUNS[this.p.gun]?.sil?18:n==='shot_pistol'||n==='shot_smg'?75:105:n==='boom'?190:0;if(s){const a=o?.at;this.birdScare(a?a[0]:this.p.x,a?a[2]:this.p.z,s)}}return r}}
+  F.fx=function(n,o){const r=fx.call(this,n,o);if(this.bd&&typeof n==='string'){const s=n.startsWith('shot_')?this.p&&!o?.at&&GUNS[this.p.gun]?.sil?18:n==='shot_pistol'||n==='shot_smg'?75:105:n==='boom'||/^ex_(small|mid|big|huge|fuel|nuke)/.test(n)?190:0;if(s){const a=o?.at;this.birdScare(a?a[0]:this.p.x,a?a[2]:this.p.z,s)}}return r}}
 Object.assign(Play.prototype,{
   // who sings here: more robins and wrens in the wood and early, pigeons in summer, chiffchaffs in spring
   birdKind(m){const th=this.w.M.theme,E=this.w.env,early=1-sstep(8,24,E.elv??30),W=[['tit',3],['finch',th===0||th===3?3:1],['black',2+3*early],['robin',2+3*early+(th===4?2:0)],['wren',2],['chiff',th===3?3:th===0?1.5:0],['pigeon',th===2?.3:1.6]];let r=Math.random()*W.reduce((s,q)=>s+q[1],0);for(const[k,w]of W)if((r-=w)<0)return k;return'tit'},

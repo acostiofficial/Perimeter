@@ -6,3 +6,6 @@ License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed for t
 
 The sounds of bullets that strike, fly past or are thrown on, and of pieces that fall down (im_*.mp3) were calculated for this game by
 tools/make-impact-sounds.py. No recordings were used.
+
+Explosions (ex_*.mp3): made from recordings of "Explosion Sound Effects Free" by sfxfree.com (https://sfxfree.com). Changed for this game:
+cut, layered, filtered and brought to the same loudness (tools/make-explosion-sounds.py).
