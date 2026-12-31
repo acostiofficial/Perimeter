@@ -4,7 +4,7 @@
 // only says which squares are in view. Farther away fewer and broader tufts stand, until the ground itself takes over.
 // Nothing of it is stored in the mission. No grass: roads, yards, buildings, water, rock, snow caps, burnt ground, craters
 
-const TFC=8,TFN=640,TFP=22,TFF=8;                      // side of a square in metres; most tufts in it; squares in a row of the list; numbers for one tuft
+const TFC=8,TFN=832,TFP=22,TFF=8;                      // side of a square in metres; most tufts in it; squares in a row of the list; numbers for one tuft
 const TFQ=[[24,.50],[42,.80],[68,1]];                 // Low, Medium, High: how far it stands (metres), how thick
 // what grows in each season, in the order of THEMES: short tufts, and those of the higher patches
 const TFK=[[[0,1,6,0,1,6,2],[7,5,6,3,4,7,2]],[[8,3,4],[8,3]],[[3,8,4],[8,3]],[[0,1,6,6,0],[7,5,2,7,6]],[[4,0,1,4,8,6],[8,4,3,8,7]]];
@@ -31,7 +31,7 @@ Object.assign(World.prototype,{
       if(!detailAllowed(M,x,z))continue;const p=this.paintAt(x,z);if(p>1)continue;if(way&&(this.wayAt(x,z,.35,false)||this.inNode(x,z))&&this.lidAt(x,z)===null)continue;const rim=way?this.wayAt(x,z,.95,false)?2:this.wayAt(x,z,2.1,false)?1:0:0;if(rim===2&&hash(x*5.3+.7,z*6.1+.2)<.15)continue;
       let w,k,s,m=0;const r=hash(x*3.7+1.1,z*2.9+.4),q=hash(x*1.9+.2,z*4.3+.8),f=crop&&this.field(x,z);
       if(f){m=this.cropAt(x,z);if(!m)continue;k=m===1?8:7;w=.95;s=(m===1?1.15:.72)*(.85+.3*r)}
-      else{const a=lnoise(x/7.3+3,z/7.3+9)*.62+lnoise(x/2.1+31,z/2.1+5)*.38,h=lnoise(x/15+61,z/15+17)*.7+lnoise(x/4+7,z/4+43)*.3;w=(.92+.08*sstep(.24,.47,a))*(1-.10*wood)*g*(p?.12:1);const tall=h+(r-.5)*.22>.60,l=K[tall?1:0];k=l[Math.floor(q*l.length*.9999)];s=(tall?.70+.36*(r*7.3%1):.72+.42*(r*7.3%1))*TFH[k];const r2=r*31.7%1,low=lnoise(x/9+17,z/9+71),hi=h+(r2-.5)*.10;s*=hi>.69?lerp(1.45,2.35,sstep(.69,.80,hi)*(.55+.45*r2)):!tall&&low<.37?.58+.32*r2:r2<.16?.58+.9*r2:r2>.95?1.55:.86+.34*r2}
+      else{const a=lnoise(x/7.3+3,z/7.3+9)*.62+lnoise(x/2.1+31,z/2.1+5)*.38,h=lnoise(x/15+61,z/15+17)*.7+lnoise(x/4+7,z/4+43)*.3;w=(.95+.05*sstep(.24,.47,a))*(1-.06*wood)*g*(p?.34:1);const tall=h+(r-.5)*.22>.60,l=K[tall?1:0];k=l[Math.floor(q*l.length*.9999)];s=(tall?.70+.36*(r*7.3%1):.72+.42*(r*7.3%1))*TFH[k];const r2=r*31.7%1,low=lnoise(x/9+17,z/9+71),hi=h+(r2-.5)*.10;s*=hi>.69?lerp(1.45,2.35,sstep(.69,.80,hi)*(.55+.45*r2)):!tall&&low<.37?.58+.32*r2:r2<.16?.58+.9*r2:r2>.95?1.55:.86+.34*r2}
       if(rim)s*=rim>1?.52+.20*r:.74+.22*r;if(rank>=w)continue;
       const y=this.topY(x,z),nx=(this.topY(x+.5,z)-y)*2,nz=(this.topY(x,z+.5)-y)*2,sl=nx*nx+nz*nz;if(sl>1.1||sl>.45&&r<(sl-.45)*1.5)continue;if(y>cap-r*120)continue;
       if(CARP.on&&CARP.bare(x+PLACE.x,z+PLACE.z)||wet&&(this.wetAt(x,z)||this.water(x,z)>y-.05)||this.onSpan(x,z,true))continue;
@@ -63,9 +63,9 @@ for(const k of['load','setEnv']){const f=World.prototype[k];World.prototype[k]=f
 
 // ---- BLADES. Every tuft is a handful of real blades of grass, worked out on the card: no picture, no cards. A blade is a leaf about sixteen times as long as wide,
 // broadest a little above the ground, that bends under its own weight and ends in a long point. Half of them are short turf that covers the ground, the others stand in clumps above it. Clumps, rounded leaves, the dark foot and the light tip
-// follow what the talk about the grass of Ghost of Tsushima (E. Wohllaib, GDC 2021) and Quick_Grass by SimonDev (MIT License) show; the code is our own. Up to 4 metres a tuft has 250 blades of five triangles, up to 10 metres 140 of three; these tufts
-// are picked one by one in every picture. Farther away whole squares are drawn, with 40 blades of one triangle. There are fewer and broader ones the farther away, so the meadow stays as thick. The colours of dry blades are those of the meadow in TerrainGenerator of three.js r188 (MIT License, see core/steady.js)
-const BLADES=[[250,3,4.2],[140,2,10],[40,1,1e9]],bladeV=n=>(n-1)*6+3;// blades in a tuft, pieces of a blade, up to how many metres
+// follow what the talk about the grass of Ghost of Tsushima (E. Wohllaib, GDC 2021) and Quick_Grass by SimonDev (MIT License) show; the code is our own. Up to 4 metres a tuft has 300 blades of five triangles, up to 10 metres 168 of three; these tufts
+// are picked one by one in every picture. Farther away whole squares are drawn, with 44 blades of one triangle. There are fewer and broader ones the farther away, so the meadow stays as thick. The colours of dry blades are those of the meadow in TerrainGenerator of three.js r188 (MIT License, see core/steady.js)
+const BLADES=[[300,3,4.2],[168,2,10],[44,1,1e9]],bladeV=n=>(n-1)*6+3;// blades in a tuft, pieces of a blade, up to how many metres
 // for each of the nine kinds: width at the foot (metres), how far it bends, how far the tuft spreads against its height, part of the blades that are dry; ears: 1 blades that end in one
 const BLADEK=[[.0100,.50,1.15,.03],[.0092,.55,1.35,.03],[.0098,.46,.95,.02],[.0066,.40,.75,.22],[.0082,.50,.90,.28],[.0118,.62,.85,.02],[.0096,.50,1.00,.03],[.0110,.56,.75,.04],[.0072,.36,.65,.75]];
 const VSTF=`#version 300 es
@@ -81,7 +81,7 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
   for(int i=0;i<4;i++)if(bN[i].w>0.&&distance(a.xz,bN[i].xy)<bN[i].z)g=0.;
   if(d<tfC)g=0.;// drawn one by one already
   // how many blades stand here: 170 beside you, 100 at 4 metres, 38 at 10, 12 far away. The last one grows in
-  float n_=(d<4.2?mix(250.,140.,smoothstep(1.5,4.2,d)):d<10.?mix(140.,40.,(d-4.2)/5.8):mix(mix(40.,14.,clamp((d-10.)/28.,0.,1.)),6.,clamp((d-38.)/32.,0.,1.)))*tfB1,in_=clamp(n_-float(bi),0.,1.);
+  float n_=(d<4.2?mix(300.,168.,smoothstep(1.5,4.2,d)):d<10.?mix(168.,44.,(d-4.2)/5.8):mix(mix(44.,14.,clamp((d-10.)/28.,0.,1.)),6.,clamp((d-38.)/32.,0.,1.)))*tfB1,in_=clamp(n_-float(bi),0.,1.);
   wp=wn=op=on=vec3(0);uv=vec2(0);co=ti=vec4(0);nm=mat3(1);gl_Position=vec4(2,2,2,1);
   if(g>.02&&in_>.02){vec4 K=tfK[k];vec2 sd=a.xz*17.31+vec2(float(bi)*3.17,float(bi)*7.91);float h1=r1(sd),h2=r1(sd+19.7),h3=r1(sd+41.3),h4=r1(sd+67.9),h5=r1(sd+83.1),T1=fract(a.x*7.31+a.z*3.17),T2=fract(a.x*2.13+a.z*9.71),lie=1.;
     // vehicles, people who fell and weapons on the ground press it down
@@ -139,7 +139,7 @@ Object.assign(Renderer.prototype,{
     gl.uniform1f(u.tfB1,nq);{const M=this.wld?.M,th=M?M.theme:1;gl.uniform1f(u.tfF,th===0?.5:th===3?.75:th===4?.2:0)}const go=(L,m)=>{gl.uniform1i(u.tfS,BLADES[L][1]);gl.drawArraysInstanced(gl.TRIANGLES,0,Math.ceil(BLADES[L][0]*nq)*bladeV(BLADES[L][1]),m)},at=o=>{gl.vertexAttribPointer(0,4,gl.FLOAT,false,32,o);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,o+16)};
     gl.uniform1f(u.tfC,0);bufs.forEach((B,L)=>{if(!B.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*TFF),gl.DYNAMIC_DRAW);at(0);go(L,B.n)});
     // the squares, the nearest first, so what is hidden behind near blades is never coloured in
-    gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D=>3*Math.ceil((D<38?lerp(40,14,clamp((D-10)/28,0,1)):lerp(14,6,clamp((D-38)/32,0,1)))*nq);
+    gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D=>3*Math.ceil((D<38?lerp(44,14,clamp((D-10)/28,0,1)):lerp(14,6,clamp((D-38)/32,0,1)))*nq);
     for(const[k,D]of q.V){const f=lerp(1,.34,sstep(.16,.80,D/q.far))*lerp(1,.62,sstep(34,70,D))*q.dens,C=q.c[k],m=C[Math.min(8,Math.ceil(f*8+.01))];if(!m)continue;at(k*TFN*TFF*4);gl.drawArraysInstanced(gl.TRIANGLES,0,nv(D),m)}
     gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(A,this.tA);this.job('grass')}
 });

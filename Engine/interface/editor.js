@@ -207,7 +207,7 @@ class App{
   adapt(dt){const R=this.R,g=R.gpu,P=!!this.play,T3=this.fpsTarget===30,want=P?(T3?27:this.fpsTarget===50?17:14):T3?30:22,now=performance.now();R.wait=this.gq>0&&!(R.ready(R.pAO)&&R.ready(R.pB));if(R.wait){R.gs=0;return}this.ema=lerp(this.ema||.016,Math.min(dt,.1),.06);const redo=()=>{R.gs=0;this.ema=T3?.033:.016;if(!R.still)this.busy=1};
     // the least number of pixels per page pixel; only a card in real trouble goes lower
     R.lo=T3?g>75?.5:g>48?.62:.78:P?g>45?.5:g>24?.6:.68:g>45?.5:g>30?.64:.8;const f=R.dens(R.Q),lo=Math.min(1,R.lo/f);
-    if(g>90&&R.gs>=3){if(!R.res&&R.scale>lo+.05){R.scale=lo;redo();this.cool=now+3e4;return}if(this.gq>0){this.heavy(this.gq);return}if(R.res&&R.gs>12&&!R.compat){const h=R.res;R.res=0;LS.set('res',0);R.scale=lo;redo();this.resNote=resName(h)+' was too heavy for this graphics card. Back to Auto.';if(P)this.play.say(this.resNote,4);else this.toast(this.resNote);this.gd?.();return}}if(R.gs<7)return;
+    if(g>90&&R.gs>=3){if(!R.res&&R.scale>lo+.05){R.scale=lo;redo();this.cool=now+3e4;return}if(this.gq>0){this.heavy(this.gq);return}}if(R.gs<7)return;
     // in play the real frame rate decides: a card that keeps up is not slow, whatever its clock says
     const slow=P?this.ema>(T3?.0365:this.fpsTarget===50?.022:.0188)&&g>want*.85||g>want*1.18:g>want;
     if(slow){if(this.up&&now-this.up<8e3)this.wait_=Math.min(12e4,(this.wait_||1e4)*2);this.up=0;this.cool=now+(this.wait_||1e4);if(!R.res&&R.scale>lo+.02){R.scale=Math.max(lo,R.scale*Math.max(.75,Math.sqrt(want*.85/Math.max(g,1))));redo()}else if(this.auto&&this.gq>0)this.level(this.gq-1,1);return}

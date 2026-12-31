@@ -650,7 +650,7 @@ void main(){float dd=length(eye-wp),fx_=max(length(vec2(dFdx(uv.x),dFdy(uv.x))),
   // far away many blades lie in one point: their light becomes that of the meadow
   vec3 gn=normalize(on);n=normalize(mix(n,gn,mix(.55,.97,co.w)));n=normalize(n+V*max(0.,mix(.10,.02,co.w)-dot(n,V)));
   // close by a leaf has a light line along its middle, fine veins and darker edges
-  vec3 A=co.rgb;{float g_=smoothstep(1.2,3.5,1./fx_),m_=abs(uv.x);A*=1.+g_*(.15*(1.-smoothstep(0.,.20,m_))-.16*smoothstep(.55,1.,m_)+.05*sin(uv.x*19.));}tt_=mix(vec3(1.),A/max(max(A.r,A.g),1e-4)*1.2,.8);float tr=.78*smoothstep(.22,.92,y)*(1.-.55*co.w);oc=mix(oc,1.,co.w*.45);
+  vec3 A=co.rgb;{float g_=smoothstep(1.2,3.5,1./fx_),m_=abs(uv.x);A*=1.+g_*(.15*(1.-smoothstep(0.,.20,m_))-.16*smoothstep(.55,1.,m_)+.05*sin(uv.x*19.)*smoothstep(9.,18.,1./fx_));}tt_=mix(vec3(1.),A/max(max(A.r,A.g),1e-4)*1.2,.8);float tr=.78*smoothstep(.22,.92,y)*(1.-.55*co.w);oc=mix(oc,1.,co.w*.45);
   if(snowy>0.){float k=snowy*smoothstep(.45,.95,y+(vn(wp.xz*5.)-.5)*.5)*(.35+.4*snA);A=mix(A,vec3(.80,.85,.90),k);}
   if(wet>0.){float l=dot(A,vec3(.3,.6,.1));A=mix(A,l*vec3(.80,1.10,.42),.50*wet*clamp(ti.w,0.,1.))*mix(1.,.74,wet);}
   mtF_=.16;vec3 c=fogIt(shade(A,n,V,mix(.82,.52,y*(1.-smoothstep(6.,18.,dd))),0.,tr,oc,wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,.04));}
