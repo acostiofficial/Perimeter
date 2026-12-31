@@ -15,4 +15,4 @@ const GAME={app:null,back:null,at:'',
   // the world is loaded: from here on the player only sees the screens and the mission
   opened(A){this.app=A;document.body.classList.add('gameonly');this.back=el('div',{id:'gback'});document.body.append(this.back);
     const S=App.prototype.startPlay,E=App.prototype.stopPlay;A.startPlay=function(p){const r=S.call(this,p);if(this.play)GAME.back.hidden=true;return r};A.stopPlay=function(){const r=E.call(this);$('bar').hidden=$('dock').hidden=$('stack').hidden=$('hint').hidden=true;GAME.open('title');return r};A.key=function(e){if(this.play)this.pkey(e)};A.tap=()=>{};this.open('title')}};
-if(GAMEONLY){document.title='Perimeter';const h=document.querySelector('#cover h1'),p=document.querySelector('#cover p');h.textContent='Perimeter';p.textContent='Get in, do the job, get out.';$('cvGo').textContent='Play'}
+if(GAMEONLY){document.title='Perimeter';const h=document.querySelector('#cover h1'),p=document.querySelector('#cover p');h.textContent='Perimeter';LOGO.dress(h,{light:1});p.textContent='Get in, do the job, get out.';$('cvGo').textContent='Play'}

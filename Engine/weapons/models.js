@@ -84,7 +84,7 @@ function gunMeshes(gl){
       m.box(-.005,.09,.02,.005,.121,.034,BLK,{mt:MT.GUN,bv:.001});m.box(-.012,.118,.02,-.0045,.142,.026,BLK,{mt:MT.GUN,bv:.0008});m.box(.0045,.118,.02,.012,.142,.026,BLK,{mt:MT.GUN,bv:.0008});m.box(-.004,.09,.33,.004,.12,.34,BLK,{mt:MT.GUN,bv:.001});m.box(-.0015,.118,.333,.0015,.1395,.337,0x505355,{mt:MT.STEEL,bv:.0003});m.tube([[.0,.028,-.35],[.03,-.06,-.2],[.02,-.03,.05],[0,.03,.3]],.004,6,0x5f5743,{mt:MT.NYLON})})});
   L.shell=()=>mk(m=>{tubeZ(m,[[-.022,.0052],[-.019,.0048],[.01,.0048],[.016,.003],[.022,.003]],{col:0xd0a040,mt:MT.STEEL,seg:8,cap:.1})});
   // ---- gloved hands: weapons/hands.js. R: on the pistol grip, G: around the front grip, P: around the other hand, D: under a drum, V: R in a mirror
-  L.handR=()=>mk(m=>gloveHand(m,HANDS.R));L.handG=()=>mk(m=>gloveHand(m,HANDS.G));L.handP=()=>mk(m=>gloveHand(m,HANDS.P));L.handD=()=>mk(m=>gloveHand(m,HANDS.D));L.handV=()=>mk(m=>gloveHand(m,HANDS.R,1));L.handC=()=>mk(m=>gloveHand(m,HANDS.C));L.handS=()=>mk(m=>gloveHand(m,HANDS.S));
+  L.handR=()=>mk(m=>gloveHand(m,HANDS.R));L.handG=()=>mk(m=>gloveHand(m,HANDS.G));L.handP=()=>mk(m=>gloveHand(m,HANDS.P));L.handD=()=>mk(m=>gloveHand(m,HANDS.D));L.handV=()=>mk(m=>gloveHand(m,HANDS.R,1));L.handC=()=>mk(m=>camHand(m,HANDS.C));L.handS=()=>mk(m=>camHand(m,HANDS.S));
   // a piece made later on, such as another scope or a silencer (weapons/scopes.js)
   Object.defineProperty(W,'part',{value:f=>{const l=Mesh.lod;Mesh.lod=lod;try{return done('part',{body:mk(f)}).body}finally{Mesh.lod=l}}});
   for(const k in L)Object.defineProperty(W,k,{configurable:true,enumerable:true,get(){const l=Mesh.lod;Mesh.lod=lod;const v=done(k,L[k]());Mesh.lod=l;Object.defineProperty(W,k,{value:v,enumerable:true});return v}});return W}
