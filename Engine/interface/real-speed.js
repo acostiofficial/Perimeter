@@ -3,7 +3,7 @@
 // and the time the browser holds the program up. The last one is measured here and stands in the speed display
 {const P=App.prototype,{adapt,perfTick,safe}=P,CAPS=[5.2e6,3.4e6,2.1e6],now=()=>performance.now();
   // the largest picture that is sent to the screen; it is stretched to the window when it is smaller
-  const screen=Renderer.prototype.screen;Renderer.prototype.screen=function(w0=this.cv.clientWidth||innerWidth,h0=this.cv.clientHeight||innerHeight){const s=screen.call(this,w0,h0),k=this.cap_||0;return k?Math.min(s,Math.sqrt(CAPS[k]/Math.max(1,w0*h0))):s};
+  const screen=Renderer.prototype.screen;Renderer.prototype.screen=function(w0=this.cv.clientWidth||innerWidth,h0=this.cv.clientHeight||innerHeight){const s=screen.call(this,w0,h0),k=window.perimeter?.play?this.cap_||0:0;return k?Math.min(s,Math.sqrt(CAPS[k]/Math.max(1,w0*h0))):s};
   // how long the browser keeps the program after a picture: a message to itself arrives only when it is let go
   const ch=new MessageChannel();let sent=0;ch.port1.onmessage=()=>{if(!sent||typeof A==='undefined'||!A)return;const d=Math.min(400,now()-sent);sent=0;A.holdMs=(A.holdMs??d)*.92+d*.08};
   P.safe=function(ms){const o=this.own;if(o){if(o.on&&!this.play){o.set(false);this.tr_=null;this.busy=1}try{o.pump();o.settle()}catch(e){this.ownOff(true)}}const n=this.R.submitted||0,r=safe.call(this,ms);if((this.R.submitted||0)>n&&!sent){sent=now();ch.port2.postMessage(0)}return r};

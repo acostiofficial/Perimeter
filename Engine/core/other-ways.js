@@ -6,7 +6,7 @@ const OTHERWAYS=['Direct3D 11','D3D11-on-12 / D3D12','OpenGL'],otherWay=()=>OTHE
 
 // ---- STEPS: a way that has not proved itself yet begins on Low with your resolution and all colours. After 45 seconds of pictures without a stop Medium is allowed, then
 // High. When the card stops, the way goes one step back and stays there. Step 0 is the old safe mode: 720p and hardly any effects. Every new version begins again at step 1
-const wayKey=()=>'way:'+GCARD.backend,wayState=()=>{const q=LS.get(wayKey());return q&&q.v===VER?q:{v:VER,s:1,m:3}},wayStage=()=>otherWay()?wayState().s:3,wayTop=()=>LITE.on?0:[0,0,1,2][wayStage()]??2;
+const wayKey=()=>'way:'+GCARD.backend,wayState=()=>{const q=LS.get(wayKey());return q&&q.v===VER?q:{v:VER,s:dxWay()?2:1,m:3}},wayStage=()=>otherWay()?wayState().s:3,wayTop=()=>LITE.on?0:[0,0,1,2][wayStage()]??2;
 const wayLost=()=>{if(!otherWay()||globalThis.stopFound?.()||globalThis.groundBlame?.())return;/* a part of the picture that can be left out is switched off by itself (careful-start.js) */{const R=typeof A!=='undefined'&&A?A.R:null,g=R&&GUILTY[R.stuck()];if(g&&!R.go.no(g)){gpuPhase('switched off for the next start: '+PARTS[g]);return}}const q=wayState(),s=Math.max(0,q.s-1);LS.set(wayKey(),{v:VER,s,m:s});gpuPhase('way '+GCARD.backend+' goes back to step '+s)};
 function wayBegin(gl){if(!otherWay())return;gpuPhase('way '+GCARD.backend+', step '+wayStage());
   // DirectX gives a flat value of the first corner to the whole triangle, OpenGL that of the last one. To copy the latter, an extra stage was put into every single object. Here
@@ -22,9 +22,13 @@ document.addEventListener('webglcontextlost',e=>{if(e.target?.id==='gl'&&!(typeo
   // at most two are being made at a time, and at most one is put in before a picture begins, never in the middle of one
   R.lvTick=function(){const L=this.lvP,i=this.qi;if(!L||i===undefined||this.gl.isContextLost())return;let busy=0;for(const q of L)for(const k in q.sv)if(q.sv[k].making)busy++;
     for(const q of L){if(q.lv===i||!q.ok)continue;let s=q.sv[i];if(!s){if(busy>=2)continue;s=q.sv[i]=prog.call(this,fixed(q.vf[0],i),fixed(q.vf[1],i));s.making=true;busy++;continue}
-      if(s.making){let ok=false;try{ok=this.ready(s)}catch(e){/* this one stays as it was */console.warn(e);s.making=false;q.lv=i;gpuPhase('shader for quality '+i+' not made');continue}if(!ok)continue;s.making=false}
+      if(s.making){let ok=false;try{ok=this.ready(s)}catch(e){/* this one stays as it was */console.warn(e);s.making=false;q.lv=i;q.old=true;gpuPhase('shader for quality '+i+' not made');continue}if(!ok)continue;s.making=false}
       q.sv[q.lv]={p:q.p,u:q.u,ok:true,sh:[]};q.p=s.p;q.u=s.u;q.lv=i;return}};
-  R.full=function(){if(this.lvP)this.lvTick();return full.call(this)}}
+  R.full=function(){if(this.lvP)this.lvTick();return full.call(this)};
+  // From Medium on every shader also writes down how shiny a floor is, and the reflections read that (mk_ in materials/shaders.js, FWF in core/mirror.js). The small shaders of Low write another number in the same place:
+  // read as shine it turned dry concrete, metal and grass into mirrors. So there are no reflections until all shaders are those of the chosen quality
+  const{mirrors}=R;R.lvSame=function(){return!this.lvP||this.lvP.every(q=>!q.ok||q.lv===this.qi&&!q.old)};
+  R.mirrors=function(S){return(!dxWay()||this.lvSame())&&mirrors.call(this,S)}}
 
 // ---- going up the steps
 {const P=App.prototype,{level}=P;

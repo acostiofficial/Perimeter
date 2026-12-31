@@ -68,4 +68,4 @@ const shLevel=i=>GFX.f&&A?.R?Math.max(0,GFX.f.shd-1):i;
   P.pool=function(g){if(GFX.f?.marks!==2||LS.get('nomist')||!this.desk||!this.R.mark2)return;stain(this,g.x+rnd(-.12,.12),g.z+rnd(-.12,.12),rnd(.42,.62),3,g.y)};
   const S2=Guard2.prototype,st=S2.step;S2.step=function(dt){const r=st.call(this,dt);if(this.dead&&!this.pl_&&this.fall>=1&&!this.src&&this.G.time-this.died>1.4&&(!this.rag||this.rag.q>12)){this.pl_=1;this.G.pool(this)}return r}}
 // the choices are read when the 3D view opens
-{const at=setInterval(()=>{if(A?.R?.Q){clearInterval(at);if(!GFX.s){GFX.load();const s=GFX.s;if(A.R.compat)A.auto=false;else if(s.q&&A.auto===false&&A.gq!==GFX.lv()&&!A.lv){}GFX.apply(1)}}},120)}
+{const at=setInterval(()=>{if(typeof A!=='undefined'&&A?.R?.Q){clearInterval(at);if(!GFX.s){GFX.load();const s=GFX.s;if(A.R.compat)A.auto=false;else if(s.q&&A.auto===false&&A.gq!==GFX.lv()&&!A.lv){}GFX.apply(1)}}},120)}

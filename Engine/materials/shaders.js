@@ -297,7 +297,7 @@ vec4 ssr(vec3 P,vec3 R,float L,float lod){vec4 q=vec4(0);if(sN.z>.5){int N=qual>
 // width, a few millimetres wide as in a real meadow. q: from side to side (-t to t) and up (0 to 1); s: chance of the strip, -, half a blade against half the strip; fx: one point of the picture; k: 1 when several pictures are laid over each other.
 // Gives: how much of the point is covered, how high on this blade, from edge to edge (-1 to 1), chance of the blade
 const GRSCUT=`vec4 cut_(vec2 q,vec3 s,float fx,float k){vec4 b=vec4(0);float t=q.y,r,e,u,c,w,h,v;
-${[0,1,2,3,4].map(i=>` r=fract(sin(s.x*91.7+${i}.*17.13)*437.585);e=fract(r*57.31+s.x*13.7);u=t/${i===2?'1.0001':'mix(.48,.97,r)'};if(u<1.){c=${((i+.5)*.4-1).toFixed(2)}*.84*t*(.72+.28*t)+(e-.5)*.26*t*t;w=s.z*(.72+.56*e)*(.62+.38*smoothstep(0.,.25,u))*(1.-pow(u,2.4));h=max(w,fx*.55);v=clamp((h-abs(q.x-c))/fx+.5,0.,1.)*mix(1.,clamp(w/h+.40,0.,1.),k);if(v>b.x)b=vec4(v,u,(q.x-c)/h,e);}`).join('\n')}
+${[0,1,2,3,4].map(i=>` r=fract(sin(s.x*91.7+${i}.*17.13)*437.585);e=fract(r*57.31+s.x*13.7);u=t/${i===2?'1.0001':'mix(.48,.97,r)'};if(u<1.){c=${((i+.5)*.4-1).toFixed(2)}*.84*t*(.72+.28*t)+(e-.5)*.26*t*t;w=s.z*(.72+.56*e)*(.62+.38*smoothstep(0.,.25,u))*(1.-pow(u,2.4));h=max(w,fx*.55);v=clamp((h-abs(q.x-c))/fx+.5,0.,1.)*mix(1.,clamp(w/h+.74,0.,1.),k);if(v>b.x)b=vec4(v,u,(q.x-c)/h,e);}`).join('\n')}
  return b;}
 `;
 const FSM=`#version 300 es
@@ -450,8 +450,8 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
 #endif
     float dk_=1.;
 #ifndef FAR
-    if(dd<18.){float bl_=0.;vec2 pm_=mod(pw,61.);for(int i=0;i<4;i++){float an=float(i)*.83+.35,c_=cos(an),s_=sin(an);vec2 r_=vec2(pm_.x*c_-pm_.y*s_,pm_.x*s_+pm_.y*c_);r_.x+=.012*sin(r_.y*23.+float(i));bl_=max(bl_,smoothstep(.60,.92,vn(vec2(r_.x*150.,r_.y*11.)+float(i)*17.3))*(.55+.45*vn(r_*9.+float(i)*5.1)));}
-     float n0_=1.-smoothstep(5.,18.,dd);dk_=mix(1.,.24+.95*bl_*(1.-smoothstep(4.,10.,dd))+.30*smoothstep(4.,10.,dd),n0_);tk=mix(tk,min(1.,tk*1.16),n0_);}
+    if(dd<18.){float bl_=0.;vec2 pm_=mod(pw,61.);for(int i=0;i<4;i++){float an=float(i)*.83+.35,c_=cos(an),s_=sin(an);vec2 r_=vec2(pm_.x*c_-pm_.y*s_,pm_.x*s_+pm_.y*c_);r_.x+=.012*sin(r_.y*23.+float(i));bl_=max(bl_,smoothstep(.60,.92,vn(vec2(r_.x*260.,r_.y*19.)+float(i)*17.3))*(.55+.45*vn(r_*9.+float(i)*5.1)));}
+     float n0_=1.-smoothstep(5.,18.,dd);dk_=mix(1.,.54+.42*bl_*(1.-smoothstep(3.,8.,dd))+.18*smoothstep(3.,8.,dd),n0_);tk=mix(tk,min(1.,tk*1.16),n0_);}
 #endif
     float pa_=textureLod(nA,pw/90.,0.).r,pb_=textureLod(nA,pw/23.+.4,0.).r;A=mix(A,mix(trf_.rgb,trg_.rgb,goldAt(pw,trg_.w,1.-smoothstep(60.,220.,dd))*mix(.45,1.,smoothstep(6.,26.,dd)))*dk_*mix(1.,1.34,smoothstep(12.,45.,dd))*mix(vec3(.74,.80,.80),vec3(1.24,1.12,1.0),smoothstep(.30,.70,pa_*.65+pb_*.35))*clamp(dot(A,vec3(.3,.6,.1))/.085,.85,1.40),tk);}vec3 wallN=vec3(0);
   // cliffs: each of the two wall pictures has its bumps along its own two directions (z and height, x and height)
