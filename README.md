@@ -2,7 +2,9 @@
 
 Get in, do the job, get out.
 
-A game made with Perimeter Builder 214. It runs in Chrome or Edge on a computer with a graphics card.
+A game made with Perimeter Builder 217. It runs in Chrome, Edge or Firefox on a computer with a graphics card.
+
+The first start takes up to a minute, because the browser prepares the graphics. After that it is much faster. On a weak computer choose Light under Configuration, Graphics.
 
 ## Put it on GitHub Pages
 
