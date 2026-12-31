@@ -2,7 +2,7 @@
 // THE SCREEN ON THE BACK OF THE CAMERA. While you hold the camera it shows what the lens sees, with the settings. Right button: the camera comes close to your eyes and goes back again; then the wheel zooms. There is no view that fills the whole window. O: menu, I: the pictures you took. There the wheel or the arrows choose, left button: OK, right button: back, Delete twice: throw the picture away.
 // The live picture is a small view of its own (R.liveSee in core/around-scope.js), the writing is a flat canvas, and the last step of the picture (FCM in materials/shaders.js) lays both on the glass
 {const P=Play.prototype,A=App.prototype,R_=Renderer.prototype,D=DSLR,C=D.C,L=D.L,W=720,H=480,cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:false}),pic=document.createElement('canvas');cv.width=pic.width=W;cv.height=pic.height=H;
-  const ACC='#4fd0b0',INK='#eef3f1',DIM='#93a19d',NEAR=.115,HIP=[-.078,-.046,.37];// where the screen lies in the camera: SCR in camera-lenses.js
+  const ACC='#4fd0b0',INK='#eef3f1',DIM='#93a19d',NEAR=.185,HIP=[-.078,-.068,.37],DOWN=.022/* how far under the middle of the view it is held when it is close */;// where the screen lies in the camera: SCR in camera-lenses.js
   Object.assign(C,{mode:'live',close:0,near:0,row:0,edit:0,info:0,list:null,n:0,img:0,del:0,rev:0,key2:'',up:0});
   const hold=G=>!!G&&D.on(G)&&!G.uav&&!G.p.ride&&!G.zip&&!G.map&&!G.p.dead&&!G.bino&&!G.radio&&G.state==='run',low=G=>hold(G)&&!(G.p.z01>.3)&&!G.p.zoom,review=()=>performance.now()<C.rev&&C.thumb;
   // ---- the pictures
@@ -22,7 +22,9 @@
   ok=G=>{if(C.mode==='play'){C.info=(C.info+1)%3;C.up=1;return}const q=ROWS[C.row];if(q.go)return q.go(G);if(q.tog)q.ch(G);else C.edit^=1;C.up=1;G.fx('beep',{v:.14,rate:1.5})},
   back=G=>{if(C.edit){C.edit=0;C.up=1}else{const m=C.mode==='play'&&C.from==='menu'?'menu':'live';C.from='';/* out of the menu the camera goes down as well, also when it was close before */if(m==='live')C.close=0;mode(G,m)}},
   // the right button: one step back in the menu, otherwise closer to your eyes or down again. At once, and never by way of aiming
-  right=G=>{const p=G.p;p.zoom=0;p.rz=0;G.in.aim=0;p.z01=0;if(C.mode!=='live')return back(G);C.close^=1;C.rev=0;C.up=1;G.fx('cloth',{v:.5})};
+  right=G=>{const p=G.p,now=performance.now();/* some mice send one click twice */if(now-(C.rt??-1e9)<220)return;C.rt=now;p.zoom=0;p.rz=0;G.in.aim=0;p.z01=0;if(C.mode!=='live')return back(G);C.close^=1;C.rev=0;C.up=1;G.fx('cloth',{v:.5});if(C.close){const n=+LS.get('camhint3')||0;if(n<5){LS.set('camhint3',n+1);const i=held(p).indexOf('cam');G.say('Right click: camera down.  '+(i>=0?(i+1)%10+': put the camera away':''),3)}}},
+  // away with it: the weapon you had before
+  away=G=>{const L=held(G.p).filter(g=>g!=='cam');if(L.length)G.equip(L.includes(G.lastGun)?G.lastGun:L[0])};
   // ---- what stands on the screen
   const F=(s,b=1)=>{x.font=(b?700:500)+' '+s+'px "Plex Cond","Arial Narrow",sans-serif'},T=(s,X,Y,a='left',c=INK)=>{x.textAlign=a;x.fillStyle=c;x.fillText(s,X,Y)},bar=(y,h,a=.72)=>{x.fillStyle=`rgba(7,10,11,${a})`;x.fillRect(0,y,W,h)},fit=(s,w)=>{if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'...').width>w)s=s.slice(0,-1);return s.trimEnd()+'...'};
   const battery=(X,Y)=>{x.strokeStyle=INK;x.lineWidth=3;x.strokeRect(X,Y,44,22);x.fillStyle=INK;x.fillRect(X+44,Y+6,5,10);for(let i=0;i<3;i++)x.fillRect(X+5+i*12,Y+5,9,12)};
@@ -58,7 +60,7 @@
     // the button for aiming, on the mouse, the controller or the screen: closer, and back again
     if(tap&&hold(this))right(this);
     // to read the menu and to look at pictures you bring the camera nearer to your eyes
-    const to_=C.mode==='live'&&!C.close?0:1;if(C.near!==to_){C.near+=(to_-C.near)*(1-Math.exp(-dt*9));if(Math.abs(to_-C.near)<.004)C.near=to_;/* while it moves, nothing of the pictures before is mixed in: the camera would be seen twice */R.tP=null;R.tPf=null}const k=sstep(0,1,C.near),n=[-(SCR.o[0]+SCR.a[0]*.5),-(SCR.o[1]+SCR.b[1]*.5),-SCR.o[2]+NEAR],h=GUNS.cam.hip;for(let i=0;i<3;i++)h[i]=lerp(HIP[i],n[i],k);
+    const to_=C.mode==='live'&&!C.close?0:1;if(C.near!==to_){C.near+=(to_-C.near)*(1-Math.exp(-dt*9));if(Math.abs(to_-C.near)<.004)C.near=to_;/* while it moves, nothing of the pictures before is mixed in: the camera would be seen twice */R.tP=null;R.tPf=null}const k=sstep(0,1,C.near),n=[-(SCR.o[0]+SCR.a[0]*.5),-(SCR.o[1]+SCR.b[1]*.5)-DOWN,-SCR.o[2]+NEAR],h=GUNS.cam.hip;for(let i=0;i<3;i++)h[i]=lerp(HIP[i],n[i],k);
     if(low(this)){paint(this);if(!C.hi2){C.hi2=1;const c=+LS.get('camhint2')||0;if(c<4){LS.set('camhint2',c+1);this.say('Left button: picture.  Right click: bring the camera closer.  O: menu.  I: your pictures',4.5)}}}// close to your eyes it is held still and level, the light falls where you look, and you turn as slowly as the lens needs it
     const live=C.close&&C.mode==='live',sx=p.sx,sy=p.sy;this.camLv=k;this.camFar=live&&k>.4?clamp(C.fd,18,190):0;p.sx=sx*(1-k*.88);p.sy=sy*(1-k*.88);try{return draw.apply(this,a)}finally{p.sx=sx;p.sy=sy;this.camFar=0;if(live&&k>.3)this.fov=Math.min(this.fov,lerp(this.fov,2*Math.atan(Math.min(D.tanV(),1.2)*1.25),sstep(.3,.9,k)))}};
   // seen from behind there is no screen to look at: close to your eyes it is your own view
@@ -66,9 +68,9 @@
   // no cross over the screen of the camera
   const{hud}=A;A.hud=function(...a){const r=hud.apply(this,a);if(this.play&&D.on(this.play)&&C.near>.25)$('cross').style.display='none';return r};
   const{pkey,mdown}=A;
-  A.pkey=function(e){const G=this.play;if(G&&!this.paused&&hold(G)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const c=e.code,lo=low(G);if(c==='KeyO'||c==='KeyI'){if(!e.repeat){if(!lo){C.close=0;G.p.zoom=0;G.p.rz=0;G.in.aim=0;G.p.z01=Math.min(G.p.z01,.29)}const m=c==='KeyO'?'menu':'play';C.from='';mode(G,C.mode===m?'live':m)}return}
+  A.pkey=function(e){const G=this.play;if(G&&!this.paused&&hold(G)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const c=e.code,lo=low(G),nr=/^Digit(\d)$/.exec(c);/* the number of the camera once more, while you hold it */if(nr&&held(G.p).indexOf('cam')===(+nr[1]+9)%10){if(!e.repeat)away(G);return}if(c==='KeyO'||c==='KeyI'){if(!e.repeat){if(!lo){C.close=0;G.p.zoom=0;G.p.rz=0;G.in.aim=0;G.p.z01=Math.min(G.p.z01,.29)}const m=c==='KeyO'?'menu':'play';C.from='';mode(G,C.mode===m?'live':m)}return}
       if(lo&&C.mode!=='live'){const s={ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1}[c];if(s){e.preventDefault();step(G,C.edit&&/Left|Right/.test(c)?-s:s);return}if(c==='Enter'||c==='NumpadEnter'){e.preventDefault();if(!e.repeat)ok(G);return}if(c==='Backspace'){e.preventDefault();if(!e.repeat)back(G);return}if(c==='Delete'){if(!e.repeat&&C.mode==='play')throwAway(G);return}}
       if(lo&&C.mode==='live'){if(c==='BracketLeft'||c==='BracketRight'){D.stop(G,c==='BracketRight'?1:-1);return}if(c==='Comma'||c==='Period'){D.light(G,c==='Period'?1:-1);return}if(/^(Equal|Minus|NumpadAdd|NumpadSubtract)$/.test(c)){G.scopeZoom(/Add|Equal/.test(c)?-70:70);return}}}return pkey.call(this,e)};
   A.mdown=function(e){const G=this.play;if(G&&!this.paused&&e.button===2&&hold(G)&&performance.now()-(this.tt||0)>=700){e.preventDefault();if(!document.pointerLockElement&&!this.free)this.lock();right(G);return}if(G&&!this.paused&&C.mode!=='live'&&low(G)&&(e.button===0||e.button===2)&&(document.pointerLockElement||this.free)&&performance.now()-(this.tt||0)>=700){e.preventDefault();if(e.button)back(G);else ok(G);return}return mdown.call(this,e)};
   let wt=0;addEventListener('wheel',e=>{const a=window.perimeter,G=a?.play;if(!G||a.paused||C.mode==='live'&&!C.close||!low(G)||!$('wrap').hidden)return;e.preventDefault();e.stopImmediatePropagation();if(C.mode==='live'){if(Math.abs(e.deltaY)>1)G.scopeZoom(clamp(e.deltaY*(e.deltaMode===1?33:1),-140,140));return}const t=performance.now();if(Math.abs(e.deltaY)<3||t-wt<(C.edit&&C.row===2?30:110))return;wt=t;step(G,e.deltaY>0?1:-1)},{capture:true,passive:false});
-  C.test={paint,step,ok,back,right,cv,ROWS,glass,low,hold}}
+  C.test={paint,step,ok,back,right,away,cv,ROWS,glass,low,hold}}

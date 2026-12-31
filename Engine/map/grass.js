@@ -40,7 +40,7 @@ Object.assign(World.prototype,{
       const c=n++*TFF;F[c]=x;F[c+1]=y-.015;F[c+2]=z;F[c+3]=s;F[c+4]=k+Math.min(.98,rank/w);F[c+5]=nx;F[c+6]=nz;F[c+7]=m}
     for(let j=Math.ceil(lim/(TFN/8));j<9;j++)C[j]=n;return[n,C]},
   // the squares around the eye, the nearest first, for at most a moment in every picture
-  grass(o){const R=this.R,E=this.env,Q=TFQ[R.qi]||TFQ[1],e=o.eye;R.tf_=null;if(o.map||!(E.grass>.02)||R.touch&&!R.qi)return;const far=Q[0]*Math.min(o.zf||1,1.6)*(o.play?.4+.6*(this.vdK||1):1),end=otherWay()||!o.play?far:clamp(far,TFEND[GRASSQ.i]||0,TFEND[3]),G=this.h(e[0],e[2]);if(e[1]-G>end)return;
+  grass(o){const R=this.R,E=this.env,Q=TFQ[R.qi]||TFQ[1],e=o.eye;R.tf_=null;if(o.map||!(E.grass>.02)||R.touch&&!R.qi)return;const far=Q[0]*(o.play?Math.min(o.zf||1,1.6):1)*(o.play?.4+.6*(this.vdK||1):1),end=otherWay()||!o.play?far:clamp(far,TFEND[GRASSQ.i]||0,TFEND[3]),G=this.h(e[0],e[2]);if(e[1]-G>end)return;
     let q=this.tf;if(!q||q.R!==R)q=this.tf={R,id:new Float64Array(TFP*TFP).fill(-1),v:new Float64Array(TFP*TFP).fill(-1),n:new Uint16Array(TFP*TFP),c:[],y:new Float32Array(TFP*TFP),l:new Uint8Array(TFP*TFP),Q:[]};
     if(!o.play&&this.mown){this.mown=null;q.v.fill(-1)}
     const ver=o.play?this.tfv||0:-2-this.ver,a=Math.round(e[0]/TFC),b=Math.round(e[2]/TFC),t=performance.now(),ms=o.play?this.grassMs():5,V=[],J=[],Z=[];let late=false;
@@ -120,7 +120,7 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
       C=mix(cg,cd,max(gb_,ear*.8))*v_;vec3 fl_=mix(gr,go,gd_)*mix(.74,1.14,smoothstep(.1,.9,t))*mix(1.,v_,.45);C=mix(C,fl_,fe_*.85)*mix(vec3(.80,.86,.86),vec3(1.18,1.08,1.0),pt_)*mix(.84,.95,smoothstep(12.,45.,d));dry=gb_*.5;}
     on=normalize(vec3(-b.y,1.,-b.z));
     co=vec4(mix(mix(tfE,C,.90),C,smoothstep(0.,.30,t))*(1.+.20*gg*min(w_,1.)*t*(1.-.6*fe_)),fe_);ti=vec4(t,tp,mix(.30,.52,q0),dry);
-    if(head){int c=j-rows;vec2 z_=c==0?vec2(-1.732,-1.):c==1?vec2(1.732,-1.):vec2(0.,2.);vec3 up=normalize(vec3(b.y*-1.+L.x*.35,1.,-b.z+L.y*.35)+V*.75),xx=normalize(cross(vec3(0,0,1.001),up)),yy=cross(up,xx);float fk_=max(fract(T2*.35+textureLod(nA,a.xz/61.+.7,0.).r*2.6),tfF<.5?.55:0.),sz=max((fk_<.24?.026:.019)*(.8+.5*h5),d*tfP*1.25);wp+=(xx*z_.x+yy*z_.y)*sz;w=vec4(wp,1);wn=up;uv=z_;co=vec4(fk_<.24?vec3(.74,.035,.02):fk_<.48?vec3(.10,.13,.62):fk_<.72?vec3(.84,.60,.03):vec3(.82,.81,.76),0.);ti=vec4(1.,0.,1.,fk_<.24?4.:2.);}
+    if(head){int c=j-rows;vec2 z_=c==0?vec2(-1.732,-1.):c==1?vec2(1.732,-1.):vec2(0.,2.);vec3 up=normalize(vec3(b.y*-1.+L.x*.35,1.,-b.z+L.y*.35)+V*.75),xx=normalize(cross(vec3(0,0,1.001),up)),yy=cross(up,xx);float fk_=max(fract(T2*.35+textureLod(nA,a.xz/61.+.7,0.).r*2.6),tfF<.5?.55:0.),sz=max((fk_<.24?.026:.019)*(.8+.5*h5),d*tfP*1.25);wp+=(xx*z_.x+yy*z_.y)*sz;w=vec4(wp,1);wn=up;uv=z_;co=vec4(fk_<.24?vec3(.52,.060,.040):fk_<.48?vec3(.14,.17,.44):fk_<.72?vec3(.66,.49,.090):vec3(.70,.69,.64),0.);ti=vec4(1.,0.,1.,fk_<.24?4.:2.);}
     gl_Position=VP*w;}
 }`;
 Object.assign(Renderer.prototype,{
@@ -135,7 +135,7 @@ Object.assign(Renderer.prototype,{
     // the near tufts, one by one: only what is in view, in two lists
     const e=S.eye,nq=q.blades||1,cut=BLADES[1][2],cap=4000,bufs=this.tfNr||(this.tfNr=[0,1].map(()=>({a:new Float32Array(cap*TFF),b:gl.createBuffer(),n:0})));bufs[0].n=bufs[1].n=0;
     for(const[k,D]of q.V){if(D>cut)continue;const F=q.F?.[k];if(!F)continue;for(let i=0,N=q.n[k]*TFF;i<N;i+=TFF){const x=F[i]-e[0],y=F[i+1]-e[1],z=F[i+2]-e[2],d2=x*x+y*y+z*z;if(d2>=cut*cut||F[i+4]%1>q.dens+.1||!this.sees(F[i],F[i+1]+.40,F[i+2],.95))continue;const B=bufs[d2<17.64?0:1];if(B.n>=cap)continue;const o=B.n++*TFF,T=B.a;for(let j=0;j<TFF;j++)T[o+j]=F[i+j]}}
-    gl.uniform1f(u.tfB1,nq);{const M=this.wld?.M,th=M?M.theme:1;gl.uniform1f(u.tfF,th===0?.8:th===3?1:th===4?.2:0)}const go=(L,m)=>{gl.uniform1i(u.tfS,BLADES[L][1]);gl.drawArraysInstanced(gl.TRIANGLES,0,Math.ceil(BLADES[L][0]*nq)*bladeV(BLADES[L][1]),m)},at=o=>{gl.vertexAttribPointer(0,4,gl.FLOAT,false,32,o);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,o+16)};
+    gl.uniform1f(u.tfB1,nq);{const M=this.wld?.M,th=M?M.theme:1;gl.uniform1f(u.tfF,th===0?.5:th===3?.75:th===4?.2:0)}const go=(L,m)=>{gl.uniform1i(u.tfS,BLADES[L][1]);gl.drawArraysInstanced(gl.TRIANGLES,0,Math.ceil(BLADES[L][0]*nq)*bladeV(BLADES[L][1]),m)},at=o=>{gl.vertexAttribPointer(0,4,gl.FLOAT,false,32,o);gl.vertexAttribPointer(1,4,gl.FLOAT,false,32,o+16)};
     gl.uniform1f(u.tfC,0);bufs.forEach((B,L)=>{if(!B.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,B.b);gl.bufferData(gl.ARRAY_BUFFER,B.a.subarray(0,B.n*TFF),gl.DYNAMIC_DRAW);at(0);go(L,B.n)});
     // the squares, the nearest first, so what is hidden behind near blades is never coloured in
     gl.uniform1f(u.tfC,cut);gl.bindBuffer(gl.ARRAY_BUFFER,this.tfB_);gl.uniform1i(u.tfS,1);const nv=D=>3*Math.ceil((D<38?lerp(38,12,clamp((D-10)/28,0,1)):lerp(12,5,clamp((D-38)/32,0,1)))*nq);
