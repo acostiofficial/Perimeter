@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Perimeter mission maker</title>
+<meta name="claude:search" content="A 3D mission maker for first-person infiltration missions. Shape terrain, place buildings, fences, watchtowers, trees, guards with patrol routes, cameras, alarms and objectives, then play the mission in first person with guards that see, hear and shoot. Saves missions, undo, import and export as JSON files. Textured 3D look with soft shadows, grass and trees, dark green bars and map-paper panels. Weapons and ammo can be taken from fallen guards. On a computer there are binoculars and a live satellite map with night vision. Also: level editor, map editor, stealth shooter, tactical FPS.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="interface/style.css">
+<script>/* the game never shows the first page of the Builder, not even for a moment */if((window.perimeterApp&&window.perimeterApp.game)||location.hash==="#game")document.documentElement.classList.add("gamerole")</script>
+</head>
+<body>
+<section id="cover"><div><div class="tx"><h1>Perimeter mission maker</h1><p>Build a guarded base, then sneak into it in first person.</p><p id="ver" style="opacity:.75">Version 213 — Builder Workspace Update 128</p><p style="opacity:.6;font-size:12px">Trees: Realistic fir trees pack by <a href="https://sketchfab.com/lolipop_1707" target="_blank" rel="noopener" style="color:inherit">LOLIPOP</a>, dead trees: Coniferous Forest Assets Pack by <a href="https://sketchfab.com/dariiiii" target="_blank" rel="noopener" style="color:inherit">Dari</a>, grass: Grass With Dirt Patches Material by <a href="https://sketchfab.com/RBG_illustrations" target="_blank" rel="noopener" style="color:inherit">RBG_illustrations</a>, grass plants: Free Pack - Stylized Grass by <a href="https://sketchfab.com/polyone" target="_blank" rel="noopener" style="color:inherit">PolyOne Studio</a>, all CC BY 4.0, changed</p></div><button class="hot" id="cvGo">Open the editor</button><div id="ld" hidden><span id="ldt" role="status">Starting</span><i><b id="ldb"></b></i></div><p id="cvN" style="flex-basis:100%"></p></div></section>
+<canvas id="gl" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block" aria-label="3D view"></canvas><pre id="perfMonitor" hidden style="position:fixed;right:12px;top:44px;z-index:90;pointer-events:none;background:#102019e8;color:#eff8ec;margin:0;padding:8px 10px;border-radius:4px;font:11px/1.5 monospace;white-space:pre-wrap;max-width:90vw"></pre>
+
+<header id="bar" hidden><button id="mname" title="Mission settings"></button><button class="ic" id="undo" aria-label="Undo"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M8 4 3.500 8.500 8 13M4 8.500h9a5 5 0 0 1 0 10H8"/></svg></button><button class="ic" id="redo" aria-label="Redo"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.400"><path d="m14 4 4.500 4.500L14 13M18 8.500H9a5 5 0 0 0 0 10h5"/></svg></button><button id="exp">Export</button><button id="studioOpen" class="studio-button" hidden>Open</button><button id="studioSave" class="studio-button" title="Save this mission over itself (Ctrl+S)" hidden>Save</button><button id="studioClose" class="studio-button" hidden>Close</button><button id="play">Test play</button></header>
+<div id="stack" hidden><button id="bTilt">Top view</button><button id="bRoof" aria-pressed="false">Hide roofs</button><button id="bWalk">Walk here</button><div id="alt" role="status" aria-label="Altitude of the view"><b></b><span></span></div></div>
+<div id="hint" role="status" hidden></div>
+<div id="studioChrome" hidden>
+  <aside id="studioScene" aria-label="Scene hierarchy">
+    <div class="studio-heading"><span>Scene</span><span id="studioCount"></span></div>
+    <div class="studio-world" id="studioWorld"></div>
+    <input id="studioSearch" type="search" placeholder="Find objects…" aria-label="Search placed objects">
+    <div id="studioObjects"></div>
+    <div class="studio-bottom"><button id="studioAssets">Project assets</button><button id="studioTextures">Textures</button><button id="studioCharacter">Character</button></div>
+  </aside>
+  <section id="studioMissionDock" aria-label="Mission settings">
+    <div id="studioSetGrip" title="Drag to make the panel higher or lower"></div>
+    <div class="studio-set-head"><button id="studioMission" aria-expanded="false" title="Open or close the panel">Close</button><div id="studioTools"></div><i class="studio-set-line"></i><div id="studioMissionTabs" role="group" aria-label="Mission setting categories"></div><button id="studioMissionExport">Export</button></div>
+    <div id="studioMissionBody"></div>
+    <div id="studioToolBody"></div>
+  </section>
+  <div id="studioViewportBar"><div><button id="studioEdit" aria-pressed="true">Scene view</button><button id="studioPreview" aria-pressed="false">Game preview</button></div><button id="studioFit">Frame map</button></div>
+  <div id="studioStatus" role="status"><span id="studioMessage">Ready</span><span id="studioVersion">Builder 213</span></div>
+</div>
+<section id="studioHub" hidden aria-label="Projects"><div><h1>Perimeter Builder</h1><p id="studioHubStatus">Project closed. Your changes are saved locally.</p><div class="studio-hub-actions"><button id="studioResume">Reopen last project</button><button id="studioImport">Open project archive</button><button id="studioNew">New mission</button></div><h3>Recent missions</h3><div id="studioRecent"></div></div></section>
+
+<footer id="dock" hidden><div id="tray"></div><nav id="tabs" aria-label="Tools"></nav></footer>
+
+<div class="wrap" id="wrap" hidden><section class="card" id="card" role="dialog" aria-modal="true"></section></div>
+
+<div id="hud" hidden>
+ <div id="dk">
+  <div id="sol" role="img" aria-label="Health"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div id="solT"></div><div id="gunbar"></div><div id="dkeys">Binoculars <b>B</b><br>Pocket drone <b>G</b><br>Alarm <b>L</b><br>Map and objectives <b>M</b></div>
+  <div id="bino" hidden><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><filter id="bf"><feGaussianBlur stdDeviation="9"/></filter><mask id="bm"><path fill="#fff" d="M-400-400h2400v1700H-400z"/><g filter="url(#bf)"><circle cx="590" cy="450" r="372"/><circle cx="1010" cy="450" r="372"/></g></mask></defs><path fill="#030404" mask="url(#bm)" d="M-400-400h2400v1700H-400z"/><g stroke="#ffcf8a" stroke-width="1.800" opacity=".85" fill="none"><path d="M770 450h22M808 450h22M800 420v22M800 458v22M640 450h90M870 450h90M650 441v18M680 444v12M710 441v18M890 441v18M920 444v12M950 441v18M800 500v70M792 515h16M795 532h10M792 550h16"/></g></svg><p><span id="bz"></span><span id="br"></span><span id="bh"></span></p></div>
+  <div id="mapui" hidden><canvas id="mapc"></canvas><section id="mside" aria-label="Objectives"><header><h2 id="mmode">Satellite</h2><button id="mFold" aria-label="Fold the list" aria-expanded="true">–</button></header><h3>Objectives, in order</h3><ol id="mlist"></ol></section>
+   <div id="mbtns"><button id="mSat" aria-pressed="true">Satellite</button><button id="mNv" aria-pressed="false">Night vision</button><button id="mFit">Whole width</button><button id="mMe">Centre on me</button><button id="mShut" aria-label="Close the map">✕</button></div>
+   <div id="mleg"><span><svg viewBox="0 0 16 18"><path d="M8 0l7 17-7-4-7 4z" fill="#fff"/></svg>You</span><span><svg viewBox="0 0 16 18"><path d="M8 0l7 17-7-4-7 4z" fill="#ff5a42"/></svg>Soldier</span><span><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="none" stroke="#ff5a42" stroke-width="1.6"/><path d="M9 3l4 10-4-2.500-4 2.500z" fill="#ff5a42"/></svg>Patrol</span><span><svg viewBox="0 0 16 18"><circle cx="8" cy="9" r="6" fill="#4ade80"/></svg>Camera</span><span><svg viewBox="0 0 16 18"><path d="M1 3h14v10H1zM5 15h6v2H5z" fill="#7fd8ff"/></svg>Computer</span><span><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" fill="#ffc233"/></svg>Objective</span><span><svg viewBox="0 0 18 18"><rect x="1" y="1" width="16" height="16" rx="5" fill="#38bdf8"/></svg>Extraction</span><span class="msc"><i id="mscale"></i><b id="mscaleT"></b></span></div>
+   <div class="mkey"><b>Drag</b><span>move</span><b>Wheel</b><span>zoom</span><b>N</b><span>night vision</span><b>Space</b><span>back to you</span><b>M</b><span>close</span></div></div>
+ </div>
+
+ <div id="red"></div><div id="scope" hidden></div>
+ <div id="callbox" hidden></div><svg id="cross" viewBox="0 0 60 60" stroke="#fbf6e6" stroke-width="2"><path id="crossP" d="M30 18v7M30 35v7M18 30h7M35 30h7"/></svg><svg id="hitm" viewBox="0 0 34 34" stroke="#fff" stroke-width="2.600"><path d="m7 7 6 6M27 7l-6 6M7 27l6-6M27 27l-6-6"/></svg>
+ <div id="gmk" hidden></div><div id="marks"></div><div id="ol"></div><div id="sight">Unseen</div><button id="pbtn" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M3 2h5v16H3zM12 2h5v16h-5z"/></svg></button>
+ <div id="say" hidden role="status"></div><div id="ride" hidden><div id="rideT"></div><i><b id="rideB"></b></i></div><div id="usebar" hidden><i></i></div><button id="tUse" hidden></button>
+ <div id="stick"><i></i></div>
+ <button id="tNv" hidden aria-pressed="false">Night</button><button id="tNano" hidden>Drone 5</button><button id="tTrig" hidden>Set off</button><div class="tb"><button id="tJump">Jump</button><button id="tCrouch">Crouch</button><button id="tAim">Aim</button><button id="tGun">Swap</button><button id="tRel">Reload</button><button id="tFire">Fire</button></div>
+ <div id="hp"><span id="hHp"></span><span id="hAm"></span></div>
+</div>
+<script src="data/missions/first-mission.js"></script>
+<script>addEventListener('error',e=>{const s=e.target;if(s&&s.src&&s.dataset&&s.dataset.part){const t=document.getElementById('cvN');if(t)t.textContent='A part of the game did not load ('+s.dataset.part+'). Reload the page.'}},true)</script>
+<script data-part="engine/files.js" src="../Engine/core/files.js"></script>
+<script data-part="engine/math.js" src="../Engine/core/math.js"></script>
+<script data-part="data/settings.js" src="../Engine/data/settings.js"></script>
+<script data-part="materials/materials.js" src="../Engine/materials/materials.js"></script>
+<script data-part="materials/noise.js" src="../Engine/materials/noise.js"></script>
+<script data-part="materials/shaders.js" src="../Engine/materials/shaders.js"></script>
+<script data-part="engine/sky.js" src="../Engine/core/sky.js"></script>
+<script data-part="engine/careful-start.js" src="../Engine/core/careful-start.js"></script>
+<script data-part="engine/particles.js" src="../Engine/core/particles.js"></script>
+<script data-part="engine/renderer.js" src="../Engine/core/renderer.js"></script>
+<script data-part="engine/mirror.js" src="../Engine/core/mirror.js"></script>
+<script data-part="engine/lamp-shadows.js" src="../Engine/core/lamp-shadows.js"></script>
+<script data-part="engine/air-light.js" src="../Engine/core/air-light.js"></script>
+<script data-part="materials/looks.js" src="../Engine/materials/looks.js"></script>
+<script data-part="textures/needles.js" src="../Engine/textures/needles.js"></script>
+<script data-part="textures/texture-loader.js" src="../Engine/textures/texture-loader.js"></script>
+<script data-part="sounds/simple-sounds.js" src="../Engine/sounds/simple-sounds.js"></script>
+<script data-part="interface/page-parts.js" src="../Engine/interface/page-parts.js"></script>
+<script data-part="weapons/weapons.js" src="../Engine/weapons/weapons.js"></script>
+<script data-part="weapons/optics.js" src="../Engine/weapons/optics.js"></script>
+<script data-part="weapons/models.js" src="../Engine/weapons/models.js"></script>
+<script data-part="weapons/hands-data.js" src="../Engine/weapons/hands-data.js"></script>
+<script data-part="weapons/hands.js" src="../Engine/weapons/hands.js"></script>
+<script data-part="weapons/jackhammer.js" src="../Engine/weapons/jackhammer.js"></script>
+<script data-part="weapons/ak47.js" src="../Engine/weapons/ak47.js"></script>
+<script data-part="characters/bodies.js" src="../Engine/characters/bodies.js"></script>
+<script data-part="characters/hero.js" src="../Engine/characters/hero.js"></script>
+<script data-part="characters/soldiers.js" src="../Engine/characters/soldiers.js"></script>
+<script data-part="map/parts.js" src="../Engine/map/parts.js"></script>
+<script data-part="map/desktop-pc.js" src="../Engine/map/desktop-pc.js"></script>
+<script data-part="map/buildings.js" src="../Engine/map/buildings.js"></script>
+<script data-part="map/towers.js" src="../Engine/map/towers.js"></script>
+<script data-part="map/perimeter.js" src="../Engine/map/perimeter.js"></script>
+<script data-part="map/props.js" src="../Engine/map/props.js"></script>
+<script data-part="map/forest-models.js" src="../Engine/map/forest-models.js"></script>
+<script data-part="map/trees.js" src="../Engine/map/trees.js"></script>
+<script data-part="map/grass-models.js" src="../Engine/map/grass-models.js"></script>
+<script data-part="map/nature.js" src="../Engine/map/nature.js"></script>
+<script data-part="map/laptop.js" src="../Engine/map/laptop.js"></script>
+<script data-part="map/items.js" src="../Engine/map/items.js"></script>
+<script data-part="map/camera.js" src="../Engine/map/camera.js"></script>
+<script data-part="vehicles/models.js" src="../Engine/vehicles/models.js"></script>
+<script data-part="vehicles/trucks.js" src="../Engine/vehicles/trucks.js"></script>
+<script data-part="vehicles/tank.js" src="../Engine/vehicles/tank.js"></script>
+<script data-part="vehicles/rocket-tank.js" src="../Engine/vehicles/rocket-tank.js"></script>
+<script data-part="vehicles/artillery.js" src="../Engine/vehicles/artillery.js"></script>
+<script data-part="vehicles/planes.js" src="../Engine/vehicles/planes.js"></script>
+<script data-part="vehicles/transports.js" src="../Engine/vehicles/transports.js"></script>
+<script data-part="vehicles/carrier.js" src="../Engine/vehicles/carrier.js"></script>
+<script data-part="vehicles/chinook.js" src="../Engine/vehicles/chinook.js"></script>
+<script data-part="vehicles/osprey.js" src="../Engine/vehicles/osprey.js"></script>
+<script data-part="vehicles/missile-truck.js" src="../Engine/vehicles/missile-truck.js"></script>
+<script data-part="vehicles/heavy-launcher.js" src="../Engine/vehicles/heavy-launcher.js"></script>
+<script data-part="vehicles/drone.js" src="../Engine/vehicles/drone.js"></script>
+<script data-part="vehicles/pocket-drone.js" src="../Engine/vehicles/pocket-drone.js"></script>
+<script data-part="map/airfield.js" src="../Engine/map/airfield.js"></script>
+<script data-part="data/catalog.js" src="../Engine/data/catalog.js"></script>
+<script data-part="map/seasons.js" src="../Engine/map/seasons.js"></script>
+<script data-part="map/landscapes.js" src="../Engine/map/landscapes.js"></script>
+<script data-part="map/carpathians.js" src="../Engine/map/carpathians.js"></script>
+<script data-part="map/world.js" src="../Engine/map/world.js"></script>
+<script data-part="map/autumn.js" src="../Engine/map/autumn.js"></script>
+<script data-part="map/land.js" src="../Engine/map/land.js"></script>
+<script data-part="map/on-slopes.js" src="../Engine/map/on-slopes.js"></script>
+<script data-part="map/wild.js" src="../Engine/map/wild.js"></script>
+<script data-part="map/fields.js" src="../Engine/map/fields.js"></script>
+<script data-part="map/far-trees.js" src="../Engine/map/far-trees.js"></script>
+<script data-part="map/way-index.js" src="../Engine/map/way-index.js"></script>
+<script data-part="map/roads.js" src="../Engine/map/roads.js"></script>
+<script data-part="map/planted.js" src="../Engine/map/planted.js"></script>
+<script data-part="map/weather.js" src="../Engine/map/weather.js"></script>
+<script data-part="map/clouds.js" src="../Engine/map/clouds.js"></script>
+<script data-part="map/falling.js" src="../Engine/map/falling.js"></script>
+<script data-part="map/drifts.js" src="../Engine/map/drifts.js"></script>
+<script data-part="map/snow-cover.js" src="../Engine/map/snow-cover.js"></script>
+<script data-part="map/grass.js" src="../Engine/map/grass.js"></script>
+<script data-part="map/mountain-shade.js" src="../Engine/map/mountain-shade.js"></script>
+<script data-part="computer/soldiers.js" src="../Engine/computer/soldiers.js"></script>
+<script data-part="computer/soldiers-desktop.js" src="../Engine/computer/soldiers-desktop.js"></script>
+<script data-part="human-player/player.js" src="../Engine/human-player/player.js"></script>
+<script data-part="computer/cameras.js" src="../Engine/computer/cameras.js"></script>
+<script data-part="map/doors.js" src="../Engine/map/doors.js"></script>
+<script data-part="human-player/ladders.js" src="../Engine/human-player/ladders.js"></script>
+<script data-part="map/elevators.js" src="../Engine/map/elevators.js"></script>
+<script data-part="map/cables.js" src="../Engine/map/cables.js"></script>
+<script data-part="map/crossings.js" src="../Engine/map/crossings.js"></script>
+<script data-part="weapons/c4.js" src="../Engine/weapons/c4.js"></script>
+<script data-part="vehicles/spinning-blades.js" src="../Engine/vehicles/spinning-blades.js"></script>
+<script data-part="vehicles/moving-parts.js" src="../Engine/vehicles/moving-parts.js"></script>
+<script data-part="computer/vehicle-crews.js" src="../Engine/computer/vehicle-crews.js"></script>
+<script data-part="computer/return-home.js" src="../Engine/computer/return-home.js"></script>
+<script data-part="weapons/rockets.js" src="../Engine/weapons/rockets.js"></script>
+<script data-part="human-player/driving.js" src="../Engine/human-player/driving.js"></script>
+<script data-part="weapons/remote-c4.js" src="../Engine/weapons/remote-c4.js"></script>
+<script data-part="weapons/tank-guns.js" src="../Engine/weapons/tank-guns.js"></script>
+<script data-part="vehicles/tracks.js" src="../Engine/vehicles/tracks.js"></script>
+<script data-part="vehicles/glass.js" src="../Engine/vehicles/glass.js"></script>
+<script data-part="weapons/bullet-marks.js" src="../Engine/weapons/bullet-marks.js"></script>
+<script data-part="weapons/chain.js" src="../Engine/weapons/chain.js"></script>
+<script data-part="map/thunder.js" src="../Engine/map/thunder.js"></script>
+<script data-part="sounds/sound-player.js" src="../Engine/sounds/sound-player.js"></script>
+<script data-part="human-player/player-desktop.js" src="../Engine/human-player/player-desktop.js"></script>
+<script data-part="vehicles/plane-flight.js" src="../Engine/vehicles/plane-flight.js"></script>
+<script data-part="vehicles/real-speed.js" src="../Engine/vehicles/real-speed.js"></script>
+<script data-part="vehicles/suspension.js" src="../Engine/vehicles/suspension.js"></script>
+<script data-part="vehicles/spinning-wheels.js" src="../Engine/vehicles/spinning-wheels.js"></script>
+<script data-part="human-player/extraction.js" src="../Engine/human-player/extraction.js"></script>
+<script data-part="map/trains.js" src="../Engine/map/trains.js"></script>
+<script data-part="map/water.js" src="../Engine/map/water.js"></script>
+<script data-part="map/spans.js" src="../Engine/map/spans.js"></script>
+<script data-part="map/bridge-kinds.js" src="../Engine/map/bridge-kinds.js"></script>
+<script data-part="map/smooth-ways.js" src="../Engine/map/smooth-ways.js"></script>
+<script data-part="map/tunnels.js" src="../Engine/map/tunnels.js"></script>
+<script data-part="map/train-cars.js" src="../Engine/map/train-cars.js"></script>
+<script data-part="map/stations.js" src="../Engine/map/stations.js"></script>
+<script data-part="data/sample-mission.js" src="../Engine/data/sample-mission.js"></script>
+<script data-part="data/airfield-mission.js" src="../Engine/data/airfield-mission.js"></script>
+<script data-part="interface/drag-list.js" src="../Engine/interface/drag-list.js"></script>
+<script data-part="interface/editor.js" src="../Engine/interface/editor.js"></script>
+<script data-part="interface/rotate.js" src="../Engine/interface/rotate.js"></script>
+<script data-part="interface/door-locks.js" src="../Engine/interface/door-locks.js"></script>
+<script data-part="interface/my-items.js" src="../Engine/interface/my-items.js"></script>
+<script data-part="interface/change-vehicle.js" src="../Engine/interface/change-vehicle.js"></script>
+<script data-part="interface/cables.js" src="../Engine/interface/cables.js"></script>
+<script data-part="interface/roads.js" src="../Engine/interface/roads.js"></script>
+<script data-part="interface/train-panel.js" src="../Engine/interface/train-panel.js"></script>
+<script data-part="map/road-maps.js" src="../Engine/map/road-maps.js"></script>
+<script data-part="map/roads-here.js" src="../Engine/map/roads-here.js"></script>
+<script data-part="map/random-lands.js" src="../Engine/map/random-lands.js"></script>
+<script data-part="interface/water.js" src="../Engine/interface/water.js"></script>
+<script data-part="map/time-of-day.js" src="../Engine/map/time-of-day.js"></script>
+<script data-part="map/birds.js" src="../Engine/map/birds.js"></script>
+<script data-part="engine/lens-blur.js" src="../Engine/core/lens-blur.js"></script>
+<script data-part="map/changing-weather.js" src="../Engine/map/changing-weather.js"></script>
+<script data-part="human-player/effects.js" src="../Engine/human-player/effects.js"></script>
+<script data-part="engine/motion.js" src="../Engine/core/motion.js"></script>
+<script data-part="engine/steady.js" src="../Engine/core/steady.js"></script>
+<script data-part="human-player/senses.js" src="../Engine/human-player/senses.js"></script>
+<script data-part="interface/mission-start.js" src="../Engine/interface/mission-start.js"></script>
+<script data-part="interface/autumn-panel.js" src="../Engine/interface/autumn-panel.js"></script>
+<script data-part="interface/nature.js" src="../Engine/interface/nature.js"></script>
+<script data-part="interface/hud-desktop.js" src="../Engine/interface/hud-desktop.js"></script>
+<script data-part="weapons/bunker-guns.js" src="../Engine/weapons/bunker-guns.js"></script>
+<script data-part="computer/gunners.js" src="../Engine/computer/gunners.js"></script>
+<script data-part="weapons/rocket-salvo.js" src="../Engine/weapons/rocket-salvo.js"></script>
+<script data-part="weapons/nuclear.js" src="../Engine/weapons/nuclear.js"></script>
+<script data-part="human-player/cable-slide.js" src="../Engine/human-player/cable-slide.js"></script>
+<script data-part="human-player/drone-flight.js" src="../Engine/human-player/drone-flight.js"></script>
+<script data-part="human-player/night-goggles.js" src="../Engine/human-player/night-goggles.js"></script>
+<script data-part="computer/roof-gunner.js" src="../Engine/computer/roof-gunner.js"></script>
+<script data-part="computer/towing.js" src="../Engine/computer/towing.js"></script>
+<script data-part="weapons/howitzer.js" src="../Engine/weapons/howitzer.js"></script>
+<script data-part="human-player/pocket-drone.js" src="../Engine/human-player/pocket-drone.js"></script>
+<script data-part="human-player/in-water.js" src="../Engine/human-player/in-water.js"></script>
+<script data-part="interface/drone-screen.js" src="../Engine/interface/drone-screen.js"></script>
+<script data-part="interface/export.js" src="../Engine/interface/export.js"></script>
+<script data-part="interface/look-panel.js" src="../Engine/interface/look-panel.js"></script>
+<script data-part="interface/graphics-card.js" src="../Engine/interface/graphics-card.js"></script>
+<script data-part="interface/quit.js" src="../Engine/interface/quit.js"></script>
+<script data-part="human-player/gamepad.js" src="../Engine/human-player/gamepad.js"></script>
+<script data-part="human-player/in-snow.js" src="../Engine/human-player/in-snow.js"></script>
+<script data-part="human-player/view-and-hand.js" src="../Engine/human-player/view-and-hand.js"></script>
+<script data-part="human-player/thermal.js" src="../Engine/human-player/thermal.js"></script>
+<script data-part="human-player/start-kit.js" src="../Engine/human-player/start-kit.js"></script>
+<script data-part="human-player/call-ride.js" src="../Engine/human-player/call-ride.js"></script>
+<script data-part="interface/map-buttons.js" src="../Engine/interface/map-buttons.js"></script>
+<script data-part="textures/own-textures.js" src="../Engine/textures/own-textures.js"></script>
+<script data-part="textures/object-textures.js" src="../Engine/textures/object-textures.js"></script>
+<script data-part="interface/texture-room.js" src="../Engine/interface/texture-room.js"></script>
+<script data-part="textures/turned-textures.js" src="../Engine/textures/turned-textures.js"></script>
+<script data-part="interface/pick-texture.js" src="../Engine/interface/pick-texture.js"></script>
+<script data-part="interface/object-view.js" src="../Engine/interface/object-view.js"></script>
+<script data-part="interface/object-look.js" src="../Engine/interface/object-look.js"></script>
+<script data-part="interface/character-panel.js" src="../Engine/interface/character-panel.js"></script>
+<script data-part="human-player/under-roof.js" src="../Engine/human-player/under-roof.js"></script>
+<script data-part="human-player/explosions.js" src="../Engine/human-player/explosions.js"></script>
+<script data-part="core/natural-look.js" src="../Engine/core/natural-look.js"></script>
+<script data-part="core/lens-flare.js" src="../Engine/core/lens-flare.js"></script>
+<script data-part="characters/own-character.js" src="../Engine/characters/own-character.js"></script>
+<script data-part="characters/body-physics.js" src="../Engine/characters/body-physics.js"></script>
+<script data-part="interface/game-only.js" src="../Engine/interface/game-only.js"></script>
+<script data-part="interface/graphics-page.js" src="../Engine/interface/graphics-page.js"></script>
+<script data-part="interface/perf-widget.js" src="../Engine/interface/perf-widget.js"></script>
+<script data-part="interface/project.js" src="../Engine/interface/project.js"></script>
+<script data-part="interface/studio.js" src="../Engine/interface/studio.js"></script>
+<script data-part="interface/train-select.js" src="../Engine/interface/train-select.js"></script>
+<script data-part="interface/photo.js" src="../Engine/interface/photo.js"></script>
+<script data-part="human-player/train-ride.js" src="../Engine/human-player/train-ride.js"></script>
+<script data-part="human-player/vehicle-lamps.js" src="../Engine/human-player/vehicle-lamps.js"></script>
+<script data-part="human-player/falling-bridges.js" src="../Engine/human-player/falling-bridges.js"></script>
+<script data-part="interface/stations.js" src="../Engine/interface/stations.js"></script>
+<script data-part="interface/place.js" src="../Engine/interface/place.js"></script>
+<script data-part="interface/item-pictures.js" src="../Engine/interface/item-pictures.js"></script>
+<script data-part="interface/roads-here.js" src="../Engine/interface/roads-here.js"></script>
+<script data-part="interface/mend-bridges.js" src="../Engine/interface/mend-bridges.js"></script>
+<script data-part="map/golden-hour.js" src="../Engine/map/golden-hour.js"></script>
+<script data-part="map/far-tiles.js" src="../Engine/map/far-tiles.js"></script>
+<script data-part="map/shared-time.js" src="../Engine/map/shared-time.js"></script>
+<script data-part="core/own-show.js" src="../Engine/core/own-show.js"></script>
+<script data-part="interface/real-speed.js" src="../Engine/interface/real-speed.js"></script>
+<script data-part="core/ground-parts.js" src="../Engine/core/ground-parts.js"></script>
+<script data-part="core/other-ways.js" src="../Engine/core/other-ways.js"></script>
+<script data-part="map/land-shadows.js" src="../Engine/map/land-shadows.js"></script>
+<script data-part="core/film-picture.js" src="../Engine/core/film-picture.js"></script>
+<script data-part="map/grass-quality.js" src="../Engine/map/grass-quality.js"></script>
+<script data-part="core/stop-finder.js" src="../Engine/core/stop-finder.js"></script>
+<script data-part="map/storm-sky.js" src="../Engine/map/storm-sky.js"></script>
+<script data-part="sounds/wind-sounds.js" src="../Engine/sounds/wind-sounds.js"></script>
+<script data-part="core/msaa.js" src="../Engine/core/msaa.js"></script>
+<script data-part="sounds/sound-settings.js" src="../Engine/sounds/sound-settings.js"></script>
+<script data-part="map/heavy-rain.js" src="../Engine/map/heavy-rain.js"></script>
+<script data-part="core/sharpness.js" src="../Engine/core/sharpness.js"></script>
+<script data-part="map/steady-lamps.js" src="../Engine/map/steady-lamps.js"></script>
+<script data-part="human-player/own-shadow.js" src="../Engine/human-player/own-shadow.js"></script>
+<script data-part="map/grass-walk.js" src="../Engine/map/grass-walk.js"></script>
+<script data-part="map/summer-sky.js" src="../Engine/map/summer-sky.js"></script>
+<script data-part="human-player/thermal-steady.js" src="../Engine/human-player/thermal-steady.js"></script>
+<script data-part="core/calm-shadows.js" src="../Engine/core/calm-shadows.js"></script>
+<script data-part="map/smooth-day.js" src="../Engine/map/smooth-day.js"></script>
+<script data-part="map/live-weather.js" src="../Engine/map/live-weather.js"></script>
+<script data-part="weapons/dragunov.js" src="../Engine/weapons/dragunov.js"></script>
+<script data-part="weapons/scopes.js" src="../Engine/weapons/scopes.js"></script>
+<script data-part="core/around-scope.js" src="../Engine/core/around-scope.js"></script>
+<script data-part="weapons/camera-hands.js" src="../Engine/weapons/camera-hands.js"></script>
+<script data-part="weapons/camera-lenses.js" src="../Engine/weapons/camera-lenses.js"></script>
+<script data-part="weapons/camera-screen.js" src="../Engine/weapons/camera-screen.js"></script>
+<script data-part="weapons/photo-folders.js" src="../Engine/weapons/photo-folders.js"></script>
+<script data-part="weapons/scope-thermal.js" src="../Engine/weapons/scope-thermal.js"></script>
+<script data-part="weapons/gun-setup.js" src="../Engine/weapons/gun-setup.js"></script>
+<script data-part="map/day-weather.js" src="../Engine/map/day-weather.js"></script>
+<script data-part="human-player/photo-tasks.js" src="../Engine/human-player/photo-tasks.js"></script>
+<script data-part="interface/scene-groups.js" src="../Engine/interface/scene-groups.js"></script>
+<script data-part="interface/delete-object.js" src="../Engine/interface/delete-object.js"></script>
+<script data-part="interface/mission-order.js" src="../Engine/interface/mission-order.js"></script>
+<script data-part="interface/loading-screen.js" src="../Engine/interface/loading-screen.js"></script>
+<script data-part="interface/export-game.js" src="../Engine/interface/export-game.js"></script>
+<script data-part="interface/game-start.js" src="../Engine/interface/game-start.js"></script>
+<script data-part="interface/controls.js" src="../Engine/interface/controls.js"></script>
+<script data-part="sounds/own-music.js" src="../Engine/sounds/own-music.js"></script>
+<script data-part="interface/web-game.js" src="../Engine/interface/web-game.js"></script>
+<script data-part="human-player/player-rights.js" src="../Engine/human-player/player-rights.js"></script>
+<script data-part="interface/start.js" src="../Engine/interface/start.js"></script>
+<script>/* After an update the window could go on with old files it had kept. Once for every version all files are read again from the folder, then the page starts anew */
+(function(){try{var v=document.getElementById('ver').textContent,k='perimeter:files';if(!window.perimeterApp||localStorage.getItem(k)===v)return;localStorage.setItem(k,v);var L=[].slice.call(document.querySelectorAll('script[src],link[rel=stylesheet]')).map(function(e){return e.src||e.href});
+Promise.all(L.map(function(u){return fetch(u,{cache:'reload'}).then(function(r){return r.blob()}).catch(function(){})})).then(function(){if(window.perimeter)return;localStorage.removeItem('perimeter:starting');location.reload()})}catch(e){}})()</script>
+</body>
+</html>
