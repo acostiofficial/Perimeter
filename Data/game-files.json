@@ -162,6 +162,7 @@
 "Engine/core/other-ways.js",
 "Engine/core/own-show.js",
 "Engine/core/particles.js",
+"Engine/core/plain-smoke.js",
 "Engine/core/renderer.js",
 "Engine/core/sharpness.js",
 "Engine/core/sky.js",
