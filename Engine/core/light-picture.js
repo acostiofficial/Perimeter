@@ -1,11 +1,11 @@
 "use strict";
-// THE LIGHT PICTURE, for the game in the browser. Browsers on Windows draw through DirectX, and there the large shaders of the full picture have stopped the card (stop-finder.js, ground-parts.js).
+// THE LIGHT PICTURE, for the game in the browser. It is for phones, for weak cards, and for a card that has stopped with the full picture.
 // Here every surface has a short shader of its own: one look at the picture of the surface, one look at the shadow map, soft light of the sky, lamps, haze. No long loops, no jumps, nothing that depends on the quality.
 // LITE.on: 0 the full picture, 1 light, 2 lightest (720p, no shadows, no far land). Which one is kept in LS litepic {v version, l}. After a stop the next start is one step lighter
 const WEBGAME=GAMEONLY&&!PROGRAM;
 const LITE={on:0,key:'litepic',get kept(){const q=LS.get(this.key);return q&&q.v===VER&&[0,1,2].includes(q.l)?q.l:null},
-  // without a choice: light where DirectX draws and on phones
-  want(){if(!WEBGAME)return 0;return this.kept??(dxWay()||matchMedia('(pointer:coarse)').matches?1:0)},
+  // without a choice: the full picture, as in the programs; light on phones. What stopped the card with DirectX was the smoke, and that has a way of its own now (plain-smoke.js)
+  want(){if(!WEBGAME)return 0;return this.kept??(matchMedia('(pointer:coarse)').matches?1:0)},
   put(l){LS.set(this.key,{v:VER,l})},
   begin(){this.on=WEBGAME&&GCARD.weak===2?2:this.want();if(WEBGAME)gpuPhase('picture: '+['full','light','lightest'][this.on]+', '+GCARD.backend)},
   // one step lighter for the next start

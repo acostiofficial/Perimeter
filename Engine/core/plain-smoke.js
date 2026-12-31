@@ -21,6 +21,8 @@ void main(){float r=length(q.xy),K=floor(k.x+.5),a=0.,d=1e6;vec3 c=co.rgb;
  else if(K<6.5){/* a flash */float x=q.x*.5+.5,w=.12+.75*x;a=(k.z>.5?smoothstep(w,w*.25,abs(q.y))*smoothstep(0.,.08,x)*(1.-smoothstep(.35,1.,x)):max(1.-smoothstep(.05,.45,r),(1.-smoothstep(.2,1.,r))*(.35+.65*smoothstep(.25,.9,abs(cos(atan(q.y,q.x)*2.5+q.w*6.)))))*(.7+.6*n2.r))*s;o=vec4(mix(c,vec3(1.,.93,.78),smoothstep(.45,1.,a))*9.*a,0.);}
  else{/* drops */a=(1.-smoothstep(.35,1.,length(vec2(q.x,q.y*.92))))*s;o=vec4(c*a,a);}
  o=clamp(o,vec4(0.),vec4(6e4));}`;
+// Before the smoke was found, other parts were blamed for its stops and stayed off: the forest far away, the grass. Once they all get a new chance
+if(!LS.get('blame132')){LS.set('blame132',1);const o=LS.get('parts');if(o){o.bad={};o.off={};LS.set('parts',o)}for(const k of['stops','cap','soft','try'])LS.del(k)}
 {const MA=Math,hyp=(x,y,z=0)=>MA.sqrt(x*x+y*y+z*z),smo=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x)},mixn=(a,b,k)=>a+(b-a)*k,lim1=(v,a,b)=>v<a?a:v>b?b:v,KSOFT=[1,0,1,0,1,0,0,0,0,1,0,1,0],HOT=[[2.2,.18,.02],[5,1.7,.32],[8,6.4,4.4]],ASH=[.028,.024,.021],P0=Particles.prototype,{draw}=P0,C6=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];// two triangles
   P0.plain=()=>otherWay()||LITE.on>0;
   P0.draw=function(S,M){if(!this.plain())return draw.call(this,S,M);if(SF.L.includes('smoke and fire'))return;return this.drawPlain(S,M)};

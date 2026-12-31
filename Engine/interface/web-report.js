@@ -10,6 +10,8 @@ if(WEBGAME){const SS={get(k){try{return sessionStorage.getItem('perimeter:'+k)}c
   const began=LITE.begin;let first=true;LITE.begin=function(){const was=first&&SS.get('run');first=false;
     // the page was gone in the middle of loading or playing: a tab that fell over
     if(was&&/load|play/.test(was)){WEBLOG.add('the last run ended by itself while: '+was);this.on=this.want();this.down()}
+    // after a crash Chrome and Edge draw without the graphics card until every window is closed. The game would hardly move then, so this is said before anything is loaded
+    if(GCARD.weak===2&&!SS.get('slow')){WEBLOG.add('no graphics card: '+GCARD.raw);setTimeout(()=>{const b=$('cvGo');b.textContent='Play without it (very slow)';b.onclick=()=>{SS.set('slow','1');open3D()}},0);throw Object.assign(Error('The browser draws without your graphics card right now. After a crash it switches the card off until it is closed. Close all windows of the browser, open it again and come back to this page. If that does not help, turn on graphics acceleration in the settings of the browser, under System.'),{software:true})}
     began.call(this);SS.set('run','load')};
   setInterval(()=>{const a=window.perimeter;if(a&&!a.lost)SS.set('run',document.hidden?'away':a.play&&!a.paused?'play '+a.M.name+', '+Math.round(performance.now()/1000)+' s':'menu')},1500);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)SS.set('run','away')});addEventListener('pagehide',()=>SS.set('run',null));
