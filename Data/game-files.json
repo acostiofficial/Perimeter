@@ -241,6 +241,7 @@
 "Engine/interface/roads-here.js",
 "Engine/interface/roads.js",
 "Engine/interface/rotate.js",
+"Engine/interface/save-game.js",
 "Engine/interface/scene-groups.js",
 "Engine/interface/start.js",
 "Engine/interface/stations.js",
