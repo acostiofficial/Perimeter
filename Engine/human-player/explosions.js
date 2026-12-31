@@ -3,48 +3,60 @@
 // that fly off burning, its tank goes up a moment later and ammunition cracks in the fire. Bullets can set soft vehicles on fire. The fire itself is drawn in core/particles.js
 
 const SOFTV={car:1,pickup:1,van:1.1,jeep:1.1,forklift:.8,bus:1.4,truck:1.4,tanker:.7,arty:1.8,heli:1.3,mi8:1.5,ch47:1.6,v22:1.6,su34:1.3,su35:1.2,su27:1.2,nuke:2,nukeup:2,icbm:2.4,icbmup:2.4},AMMOV=new Set(['apc','btr','tos','arty','heli','su34','su35','su27']);
-// size of the ball of fire in metres, how long it burns, black smoke, earth and dust, sparks, burning pieces, small jets of earth
-const BLASTS={rocket:[2.3,.75,18,1,44,6,8],grenade:[1.15,.45,7,.7,24,0,6],c4:[2.9,.8,18,1.3,60,6,9],shell:[2.0,.6,14,1.7,26,2,13],vehicle:[3.4,1.35,30,.9,70,12,4],fuel:[4.3,1.8,36,.7,46,9,0],pop:[1.5,.8,8,.2,26,2,0]};
+// THE POWER OF AN EXPLOSION: kilograms of TNT that would do the same. Everything else follows from it by the cube root, as in nature: the fire of 8 kg is twice as wide as that of 1 kg, and its
+// shock reaches twice as far. Burning fuel (HOTB) makes more fire that lasts longer and rolls up into black smoke; explosive makes a short flash, a hard shock, thrown earth and grey smoke
+const BKG={grenade:.2,pop:.5,rocket:2,c4:2.5,shell:5,vehicle:7,salvo:8,fuel:14},HOTB=new Set(['fuel','vehicle','pop']),BTHING={cans:2.5,generator:4,barrels:9,pump:10,fuel:14,ammocrates:18,drone:35,tank:60};
+// a vehicle: the larger it is the more fuel it has; ammunition on board adds to it
+const kgOf=T=>T.id==='tanker'||T.id==='tos'?45:clamp(.95*Math.pow(T.rad||2.5,1.6),1.5,34)+(heavyV(T)?10:0)+(AMMOV.has(T.id)?8:0),heavyV=T=>!!(T.drive?.belt||T.drive?.tank||T.id==='btr');
 {const P=Play.prototype;
-P.blastFx=function(x,y,z,kd){const pt=this.R.pts,w=this.w,R=this.R,g=w.h(x,z),air=y-g>4.5,S=this.soil(x,z),c=S.c,p=this.p,t=this.time,fl=g+.03,far=Math.hypot(p.x-x,p.z-z);
-  const B=(this.bms||(this.bms=[])).filter(b=>t-b<1.2);B.push(t);this.bms=B;const q=[.45,.72,1][R.qi]*Math.max(.35,1/Math.sqrt(B.length))*(far>160?.6:1),n=k=>Math.round(k*q),[s,L,Kn,E,Sn,Bn,Jn]=BLASTS[kd]||BLASTS.rocket,hot=kd==='fuel'||kd==='vehicle'||kd==='pop',put=o=>pt.put(o);
-  // the first instant: a white flash and a star of light
-  put({x,y:y+s*.25,z,size:s*4.5,grow:s*9,life:.07,r:1,g:.92,b:.78,a:1,k:PK.glow,drag:1});put({x,y:y+s*.25,z,size:s*1.3,grow:s*13,gd:16,life:.08,k:PK.flash,sh:SHP.star,r:1,g:.82,b:.55,a:1,drag:1});
-  // the heart of the fire: white hot, gone after half a second
+P.kgNow=function(kd,kg){return kg||this.boomW||BKG[kd]||2};
+P.blastFx=function(x,y,z,kd,kg){const pt=this.R.pts,w=this.w,R=this.R,g=w.h(x,z),air=y-g>4.5,S=this.soil(x,z),c=S.c,p=this.p,t=this.time,fl=g+.03,far=Math.hypot(p.x-x,p.z-z),W=this.kgNow(kd,kg),C=Math.cbrt(W),hot=HOTB.has(kd),s=(hot?2.1:1.85)*C,
+    // how long the fire lasts, black smoke, earth and dust, sparks, burning pieces, jets of earth
+    L=hot?.75*Math.pow(W,.23):.40+.14*C,Kn=hot?22+7*C:8+6*C,E=Math.min(3,hot?.35*C:.8*C),Sn=Math.min(120,14+24*C),Bn=hot?5+2.2*C:W<1?0:2+2.2*C,Jn=hot?C:3+4*C,big=W>=12;
+  const B=(this.bms||(this.bms=[])).filter(b=>t-b<1.2);B.push(t);this.bms=B;const q=[.45,.72,1][R.qi]*Math.max(.35,1/Math.sqrt(B.length))*(far>130*C?.6:1),n=k=>Math.round(k*q),put=o=>pt.put(o);
+  // the first instant: a white flash and a ball of light. A stronger one dazzles longer
+  put({x,y:y+s*.25,z,size:s*4.5,grow:s*9,life:.045+.022*C,r:1,g:.92,b:.78,a:1,k:PK.glow,drag:1});put({x,y:y+s*.25,z,size:s*1.7,grow:s*13,gd:16,life:.06+.02*C,k:PK.flash,sh:21,a:1,drag:1});
+  // the shock squeezes the damp air: for a blink of an eye a white dome runs outwards
+  if(W>=5&&!hot||W>=14)for(let i=n(10+4*C),m=i;i--;){const a=i*2.39996,e=Math.acos(1-(i+.5)/m),v=s*rnd(17,20);put({k:PK.mist,x,y:y+.3,z,vx:Math.cos(a)*Math.sin(e)*v,vy:Math.cos(e)*v,vz:Math.sin(a)*Math.sin(e)*v,size:s*.9,grow:s*7,life:.14+.05*C,drag:2,r:.95,g:.97,b:1,a:.13})}
+  // the heart of the fire: white hot, gone after a moment
   for(let i=n(9);i--;)put({k:PK.fire,x:x+rnd(-.2,.2)*s,y:y+rnd(.1,.4)*s,z:z+rnd(-.2,.2)*s,vx:rnd(-1,1)*s,vy:rnd(.6,2)*s,vz:rnd(-1,1)*s,size:s*rnd(.5,.8),grow:s*rnd(3.6,5),gd:5.5,life:rnd(.32,.5)*(.6+.4*L),a:1,drag:5,up:4,fl});
-  // the ball: every flame drags its own soot behind it, so the fire turns into smoke in the same place
-  const ball=n(20+s*3);for(let i=0;i<ball;i++){const a=i*2.39996+rnd(-.2,.2),e=Math.acos(1-(i+.5)/ball*1.08),v=s*rnd(3.2,5.6),d=[Math.cos(a)*Math.sin(e),Math.cos(e),Math.sin(a)*Math.sin(e)],l=L*rnd(.7,1.25),z0=s*rnd(.34,.52);
-    put({k:PK.fire,x:x+d[0]*s*.25,y:y+Math.max(0,d[1])*s*.3+.2,z:z+d[2]*s*.25,vx:d[0]*v,vy:d[1]*v*.9+s*.5,vz:d[2]*v,size:z0,grow:z0*rnd(5,7.5),gd:3.6,life:l,a:1,drag:4.2,up:hot?7:4.2,fl});
-    if(i<Kn)put({k:PK.smoke,x:x+d[0]*s*.55,y:y+Math.max(0,d[1])*s*.6+.4,z:z+d[2]*s*.55,vx:d[0]*v*.55,vy:d[1]*v*.5+s*.9,vz:d[2]*v*.55,size:z0*1.7,grow:z0*rnd(2,3),gd:.7,life:rnd(3.6,8)*(hot?1.35:.85),r:(hot?.045:.13)+rnd(0,.03),g:(hot?.043:.125)+rnd(0,.03),b:hot?.041:.12,a:rnd(.55,.85),drag:2.1,up:hot?2.6:1.5,wx:1,fl,wait:l*rnd(.28,.55)})}
-  // burning fuel rises as a cap with a stem below it
-  if(hot){const m=n(15);for(let i=0;i<m;i++){const a=i/m*6.2832,r=s*rnd(.25,.6),l=L*rnd(1,1.7),wt=rnd(.10,.34);put({k:PK.fire,x:x+Math.cos(a)*r,y:y+s*rnd(.5,.9),z:z+Math.sin(a)*r,vx:Math.cos(a)*s*.9,vy:s*rnd(1.7,2.6),vz:Math.sin(a)*s*.9,size:s*.42,grow:s*rnd(.9,1.4),gd:1.2,life:l,a:1,drag:1.3,up:4.6,wx:.5,wait:wt});put({k:PK.smoke,x:x+Math.cos(a)*r,y:y+s*1.2,z:z+Math.sin(a)*r,vx:Math.cos(a)*s*.7,vy:s*rnd(1.6,2.3),vz:Math.sin(a)*s*.7,size:s*.6,grow:s*rnd(.6,.9),gd:.42,life:rnd(6,12),r:.05,g:.047,b:.044,a:rnd(.6,.85),drag:.9,up:2.6,wx:1.1,tall:true,wait:wt+l*.4})}
-    for(let i=n(8);i--;)put({k:PK.fire,x:x+rnd(-.3,.3)*s,y:y+.3,z:z+rnd(-.3,.3)*s,vx:rnd(-.6,.6),vy:rnd(3,6.5),vz:rnd(-.6,.6),size:s*.36,grow:s*.5,gd:1,life:rnd(.6,1.1)*L,a:1,drag:.9,up:4,wx:.4,wait:rnd(.15,.75)})}
+  // the ball: every flame drags its own soot behind it, so the fire turns into smoke in the same place. Large balls turn over more slowly
+  const slow=Math.min(1,Math.sqrt(4.5/s)),ball=n(20+Math.min(8,s)*3);for(let i=0;i<ball;i++){const a=i*2.39996+rnd(-.2,.2),e=Math.acos(1-(i+.5)/ball*1.08),v=s*rnd(3.2,5.6)*slow,d=[Math.cos(a)*Math.sin(e),Math.cos(e),Math.sin(a)*Math.sin(e)],l=L*rnd(.7,1.25),z0=s*rnd(.34,.52),k0=hot?.045:.13;
+    put({k:PK.fire,x:x+d[0]*s*.25,y:y+Math.max(0,d[1])*s*.3+.2,z:z+d[2]*s*.25,vx:d[0]*v,vy:d[1]*v*.9+s*.5,vz:d[2]*v,size:z0,grow:z0*rnd(5,7.5)*slow,gd:3.6*slow,life:l,a:1,drag:4.2*slow,up:hot?7:4.2,fl});
+    if(i<Kn)put({k:PK.smoke,x:x+d[0]*s*.55,y:y+Math.max(0,d[1])*s*.6+.4,z:z+d[2]*s*.55,vx:d[0]*v*.55,vy:d[1]*v*.5+s*.9,vz:d[2]*v*.55,size:z0*1.7,grow:z0*rnd(2,3),gd:.7,life:rnd(3,6)*(.6+.3*C)*(hot?1.25:.85),r:k0+rnd(0,.03),g:k0*.96+rnd(0,.03),b:k0*.92,a:rnd(.55,.85),drag:2.1,up:hot?2.6:1.5,wx:1,fl,wait:l*rnd(.28,.55)})}
+  // burning fuel, and everything strong, rises as a cap with a stem below it
+  if(hot||big){const m=n(big?18:13),k0=hot?.047:.17;for(let i=0;i<m;i++){const a=i/m*6.2832,r=s*rnd(.25,.6),l=L*rnd(1,1.7),wt=rnd(.10,.34)*(.7+.15*C);if(hot||i%3===0)put({k:PK.fire,x:x+Math.cos(a)*r,y:y+s*rnd(.5,.9),z:z+Math.sin(a)*r,vx:Math.cos(a)*s*.9,vy:s*rnd(1.7,2.6),vz:Math.sin(a)*s*.9,size:s*.42,grow:s*rnd(.9,1.4),gd:1.2,life:l*(hot?1:.6),a:1,drag:1.3,up:4.6,wx:.5,wait:wt});put({k:PK.smoke,x:x+Math.cos(a)*r,y:y+s*1.2,z:z+Math.sin(a)*r,vx:Math.cos(a)*s*.7,vy:s*rnd(1.6,2.3),vz:Math.sin(a)*s*.7,size:s*.6,grow:s*rnd(.6,.9),gd:.42,life:rnd(4,7)*(.7+.3*C),r:k0+rnd(0,.03),g:k0*.95+rnd(0,.03),b:k0*.9,a:rnd(.6,.85),drag:.9,up:2.6,wx:1.1,tall:true,wait:wt+l*.4})}
+    if(hot)for(let i=n(8);i--;)put({k:PK.fire,x:x+rnd(-.3,.3)*s,y:y+.3,z:z+rnd(-.3,.3)*s,vx:rnd(-.6,.6),vy:rnd(3,6.5),vz:rnd(-.6,.6),size:s*.36,grow:s*.5,gd:1,life:rnd(.6,1.1)*L,a:1,drag:.9,up:4,wx:.4,wait:rnd(.15,.75)});
+    // the stem goes on being sucked up for seconds
+    if(big&&!air)for(let i=n(6+3*C);i--;){const a=rnd(6.28),r=s*rnd(.1,.5),k=hot?rnd(.05,.09):rnd(.2,.27);put({k:PK.smoke,x:x+Math.cos(a)*r,y:g+s*.2,z:z+Math.sin(a)*r,vx:-Math.cos(a)*r*.3,vy:s*rnd(.9,1.6),vz:-Math.sin(a)*r*.3,size:s*rnd(.3,.45),grow:s*rnd(.28,.45),gd:.4,life:rnd(4,6.5)*(.7+.25*C),r:k,g:k*.96,b:k*.91,a:rnd(.4,.62),drag:.45,up:1.5,wx:1,fl,tall:true,wait:rnd(.4,.9+.75*C)})}}
   // grey haze of the explosive itself
-  for(let i=n(7);i--;){const a=rnd(6.28),v=s*rnd(3,7);put({k:PK.smoke,x,y:y+.4,z,vx:Math.cos(a)*v,vy:s*rnd(.3,2.5),vz:Math.sin(a)*v,size:s*.6,grow:s*rnd(1,1.8),gd:1,life:rnd(1.6,3.6),r:.42,g:.41,b:.39,a:rnd(.16,.3),drag:3,up:.8,wx:1,fl})}
+  for(let i=n(hot?4:9);i--;){const a=rnd(6.28),v=s*rnd(3,7);put({k:PK.smoke,x,y:y+.4,z,vx:Math.cos(a)*v,vy:s*rnd(.3,2.5),vz:Math.sin(a)*v,size:s*.6,grow:s*rnd(1,1.8),gd:1,life:rnd(1.6,3.6),r:.42,g:.41,b:.39,a:rnd(.16,.3),drag:3,up:.8,wx:1,fl})}
   if(!air){
-    if(S.u==='water'){this.splashUp(x,z,kd==='grenade'?4:9);for(let i=n(26);i--;){const a=rnd(6.28),v=rnd(1,5);put({k:PK.mist,x,y:y+.3,z,vx:Math.cos(a)*v,vy:rnd(6,15),vz:Math.sin(a)*v,size:rnd(.7,1.4),grow:2.2,gd:1,drag:1.4,up:-6,life:rnd(1.2,2.4),r:.84,g:.90,b:.93,a:.55})}}
+    if(S.u==='water'){this.splashUp(x,z,clamp(6.5*C,2,24));for(let i=n(14+9*C);i--;){const a=rnd(6.28),v=rnd(1,5)*C*.7;put({k:PK.mist,x,y:y+.3,z,vx:Math.cos(a)*v,vy:rnd(6,15)*Math.sqrt(C*.8),vz:Math.sin(a)*v,size:rnd(.7,1.4)*C*.8,grow:2*C*.8,gd:1,drag:1.4,up:-6,life:rnd(1.2,2.4),r:.84,g:.90,b:.93,a:.55})}}
     else{const H=Math.sqrt(E);
       // the shock runs over the ground: first a thin bright ring, then the dust it lifts
-      put({k:PK.ring,x,y:g+.12,z,vx:0,vy:0,vz:0,ny:1,size:s*.8,grow:s*34,gd:5.5,life:.2,r:.96,g:.96,b:.94,a:.34});
-      for(let i=n(34),m=i;i--;){const a=i/m*6.283+rnd(-.1,.1),v=s*rnd(5.5,10)*(.6+.4*H);put({k:PK.dust,x:x+Math.cos(a)*s*.3,y:g+rnd(.15,.4),z:z+Math.sin(a)*s*.3,vx:Math.cos(a)*v,vy:rnd(.2,1),vz:Math.sin(a)*v,size:s*rnd(.26,.5),grow:s*rnd(.8,1.5),gd:1.1,life:rnd(1.5,3.6),r:c[0],g:c[1],b:c[2],a:rnd(.32,.56),drag:3.5,up:.35,wx:.7,fl})}
+      put({k:PK.ring,x,y:g+.12,z,vx:0,vy:0,vz:0,ny:1,size:s*.8,grow:s*34,gd:5.5,life:.13+.05*C,r:.96,g:.96,b:.94,a:.34});
+      for(let i=n(24+8*C),m=i;i--;){const a=i/m*6.283+rnd(-.1,.1),v=s*rnd(5.5,10)*(.6+.4*H);put({k:PK.dust,x:x+Math.cos(a)*s*.3,y:g+rnd(.15,.4),z:z+Math.sin(a)*s*.3,vx:Math.cos(a)*v,vy:rnd(.2,1),vz:Math.sin(a)*v,size:s*rnd(.26,.5),grow:s*rnd(.8,1.5),gd:1.1,life:rnd(1.2,2.6)*(.7+.3*C),r:c[0],g:c[1],b:c[2],a:rnd(.32,.56),drag:3.5,up:.35,wx:.7,fl})}
+      // a veil of dust stays behind and drifts away with the wind
+      if(W>=4)for(let i=n(4+3*C);i--;){const a=rnd(6.28),r=s*rnd(.5,2);put({k:PK.dust,x:x+Math.cos(a)*r,y:g+s*rnd(.1,.35),z:z+Math.sin(a)*r,vx:Math.cos(a)*rnd(.3,1.4),vy:rnd(.1,.5),vz:Math.sin(a)*rnd(.3,1.4),size:s*rnd(.5,.9),grow:s*.22,life:rnd(3,5)*(.6+.3*C),r:c[0],g:c[1],b:c[2],a:rnd(.12,.22),drag:.8,up:.15,wx:.9,fl,wait:rnd(.3,1)})}
       // jets of earth: fingers that shoot out, bend over and fall apart
-      for(let j=Math.round(Jn*(.4+.6*q));j--;){const a=rnd(6.28),e=rnd(.55,1.35),v=rnd(11,21)*H,m=Math.round(3+5*q);for(let i=0;i<m;i++){const k=.35+.65*i/m,o=rnd(-.05,.05);put({k:PK.dust,x,y:g+.2,z,vx:Math.cos(a+o)*Math.cos(e)*v*k,vy:Math.sin(e)*v*k,vz:Math.sin(a+o)*Math.cos(e)*v*k,size:rnd(.28,.5)*(1.25-.6*k),grow:rnd(.5,1),gd:.9,life:rnd(1,2)*H,r:c[0]*.6,g:c[1]*.58,b:c[2]*.56,a:.85*(1.15-.5*k),drag:.7,up:-11,fl})}}
-      for(let i=n(30*E);i--;){const a=rnd(6.28),v=rnd(1.5,10);put({k:PK.chip,sh:S.u==='hard'?SHP.chip:SHP.clod,x,y:y+.3,z,vx:Math.cos(a)*v,vy:rnd(6,17)*H,vz:Math.sin(a)*v,size:rnd(.05,.22),grav:10,life:rnd(2,5),sp:rnd(-9,9),sq:rnd(-7,7),r:c[0]*.6,g:c[1]*.58,b:c[2]*.56,a:1,fl})}}
-    this.gust_={x,z,t:0,v:kd==='grenade'?.5:1}}
-  for(let i=n(Sn);i--;){const a=rnd(6.28),e=rnd(.05,1.45),v=rnd(9,34);put({k:PK.spark,x,y:y+.5,z,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v,vz:Math.sin(a)*Math.cos(e)*v,size:rnd(.02,.05),drag:0,grav:10,life:rnd(.4,2),r:1,g:1,b:1,a:1,fl})}
+      for(let j=Math.round(Jn*(.4+.6*q));j--;){const a=rnd(6.28),e=rnd(.55,1.35),v=rnd(11,21)*H,m=Math.round(3+5*q),z1=.7+.3*C;for(let i=0;i<m;i++){const k=.35+.65*i/m,o=rnd(-.05,.05);put({k:PK.dust,x,y:g+.2,z,vx:Math.cos(a+o)*Math.cos(e)*v*k,vy:Math.sin(e)*v*k,vz:Math.sin(a+o)*Math.cos(e)*v*k,size:rnd(.28,.5)*(1.25-.6*k)*z1,grow:rnd(.5,1)*z1,gd:.9,life:rnd(1,2)*H,r:c[0]*.6,g:c[1]*.58,b:c[2]*.56,a:.85*(1.15-.5*k),drag:.7,up:-11,fl})}}
+      for(let i=n(26*E);i--;){const a=rnd(6.28),v=rnd(1.5,10)*H;put({k:PK.chip,sh:S.u==='hard'?SHP.chip:SHP.clod,x,y:y+.3,z,vx:Math.cos(a)*v,vy:rnd(6,17)*H,vz:Math.sin(a)*v,size:rnd(.05,.16)*(.7+.3*C),grav:10,life:rnd(2,5),sp:rnd(-9,9),sq:rnd(-7,7),r:c[0]*.6,g:c[1]*.58,b:c[2]*.56,a:1,fl})}}
+    this.gust_={x,z,t:0,v:clamp(.85*Math.pow(W,.12),.5,1.2)}}
+  for(let i=n(Sn);i--;){const a=rnd(6.28),e=rnd(.05,1.45),v=rnd(9,30)*(.8+.12*C);put({k:PK.spark,x,y:y+.5,z,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v,vz:Math.sin(a)*Math.cos(e)*v,size:rnd(.02,.05),drag:0,grav:10,life:rnd(.4,2),r:1,g:1,b:1,a:1,fl})}
   // embers float up with the hot air
-  if(kd!=='grenade')for(let i=n(hot?34:14);i--;)put({k:PK.spark,x:x+rnd(-.6,.6)*s,y:y+rnd(.4,1.6)*s,z:z+rnd(-.6,.6)*s,vx:rnd(-2,2),vy:rnd(1.5,5),vz:rnd(-2,2),size:.018,drag:1,up:2.4,wx:1.3,life:rnd(1.6,4),r:1,g:.9,b:.8,a:.9,wait:rnd(.1,.6)});
-  if(this.deb)for(let i=n(kd==='grenade'?4:kd==='pop'?0:Bn+4);i--;){const a=rnd(6.28),v=rnd(3,13),h=i<Bn*q;this.deb.push({p:[x,y+.5,z],v:[Math.cos(a)*v,rnd(5,17),Math.sin(a)*v],a:rnd(6),b:rnd(6),wa:rnd(-14,14),wb:rnd(-14,14),s:rnd(.10,.34),k:hot?1:S.u==='hard'?0:ri(0,2),t:rnd(5,8),hot:h?rnd(.9,2):0,fire:h?1:0})}
+  if(W>=1||hot)for(let i=n(hot?18+9*C:5+7*C);i--;)put({k:PK.spark,x:x+rnd(-.6,.6)*s,y:y+rnd(.4,1.6)*s,z:z+rnd(-.6,.6)*s,vx:rnd(-2,2),vy:rnd(1.5,5),vz:rnd(-2,2),size:.018,drag:1,up:2.4,wx:1.3,life:rnd(1.6,4),r:1,g:.9,b:.8,a:.9,wait:rnd(.1,.6)});
+  if(this.deb)for(let i=n(kd==='pop'?0:Bn+4);i--;){const a=rnd(6.28),v=rnd(3,13)*(.75+.2*C),h=i<Bn*q;this.deb.push({p:[x,y+.5,z],v:[Math.cos(a)*v,rnd(5,17)*(.8+.12*C),Math.sin(a)*v],a:rnd(6),b:rnd(6),wa:rnd(-14,14),wb:rnd(-14,14),s:rnd(.10,.28)*(.8+.15*C),k:hot?1:S.u==='hard'?0:ri(0,2),t:rnd(5,8),hot:h?rnd(.9,2):0,fire:h?1:0})}
   this.shk_={p:[x,y+s*.4,z],t0:t,s};this.deb&&this.deb.length>90&&this.deb.splice(0,this.deb.length-90)};
 // the air bends where the shock passes
-const heat=P.heatOf;P.heatOf=function(e){const H=heat.call(this,e),k=this.shk_;if(k){const t=this.time-k.t0;if(t>=0&&t<.3&&Math.hypot(k.p[0]-e[0],k.p[2]-e[2])<120){H.unshift([...k.p,k.s*(1+t*16),1.5*(1-t/.3)]);H.length=Math.min(4,H.length)}else if(t>.4)this.shk_=null}return H};
+const heat=P.heatOf;P.heatOf=function(e){const H=heat.call(this,e),k=this.shk_;if(k){const t=this.time-k.t0;if(t>=0&&t<.3&&Math.hypot(k.p[0]-e[0],k.p[2]-e[2])<70+22*k.s){H.unshift([...k.p,k.s*(1+t*16),1.5*(1-t/.3)]);H.length=Math.min(4,H.length)}else if(t>.4)this.shk_=null}return H};
 // doors, bonnet, wheels, bars: made once for all vehicles
 const pieces=X=>{if(X.debP)return X.debP;const D=X.deb,a=D.length,mk=f=>{const m=new Mesh();f(m);D.push(m.build(KGL))},Q=0x2b2825,ST=MT.STEEL;
   mk(m=>{m.box(-.55,-.03,-.45,.55,.03,.45,Q,{mt:ST,bv:.02});m.box(-.42,.03,-.36,.42,.045,-.02,0x15171a,{mt:ST,bv:0});m.box(.3,.03,.2,.44,.06,.25,0x5b5a56,{mt:ST,bv:.005})});
   mk(m=>{m.box(-.72,-.025,-.5,0,.025,.5,0x352c26,{mt:ST,bv:.015});m.quad([0,.025,-.5],[0,.025,.5],[.66,.2,.44],[.66,.2,-.4],0x3a2d25,[0,-9,0]);m.quad([0,-.005,-.5],[0,-.005,.5],[.66,.17,.44],[.66,.17,-.4],0x201c1a,[0,9,0])});
   mk(m=>{m.tube([[0,-.12,0],[0,-.09,0],[0,.09,0],[0,.12,0]],[.36,.42,.42,.36],18,0x151515,{mt:MT.RUBBER??12,cap:.2});m.tube([[0,-.13,0],[0,.13,0]],.22,12,0x4a423b,{mt:ST,cap:.3})});
   mk(m=>{m.tube([[-.7,0,0],[-.2,.04,.03],[.3,-.02,-.02],[.75,.06,.1]],.035,7,Q,{mt:ST,cap:.3})});return X.debP=[a,a+1,a+2,a+3]};
-const heavy=T=>!!(T.drive?.belt||T.drive?.tank||T.id==='btr');
+const heavy=heavyV;
 // a vehicle is destroyed: the wreck is thrown up a little and comes down again
 const leave=P.leave;P.leave=function(b,quiet){const w=this.w,n0=this.wrecks,T=TYPES[b.t],r=b._rv,v=[(r?.vx??Math.sin(b.r)*(r?.v||0))||0,(r?.vz??Math.cos(b.r)*(r?.v||0))||0],mute=Object.hasOwn(this,'explode');const x=b.x,y=b._y,z=b.z;leave.call(this,b,quiet);if(this.wrecks===n0||mute)return;const q=w.ex.findLast?.(e=>e._wk&&e.x===x&&e.z===z),hv=heavy(T),big=(T.rad||3)>5;
   if(q&&!(y>w.h(x,z)+3)){(this.hops||(this.hops=[])).push({q,M:q._m,t:0,T:hv?.34:.62,h:hv?.14:big?.4:.85,a:hv?.03:rnd(.10,.24)*(Math.random()<.5?-1:1),c:hv?0:rnd(-.16,.16)})}

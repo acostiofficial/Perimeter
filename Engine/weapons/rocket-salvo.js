@@ -54,7 +54,7 @@ Object.assign(Play.prototype,{
       r.p=n;if(hit){r.x=1;this.landed(hit[0],hit[1],d,r)}}
     L.r=L.r.filter(r=>!r.x);if(L.hits&&!L.r.length&&!this.rides.some(r=>r.vol)){L.hits=0;if(!this.peace&&this.state==='run'&&this.alarm<=0&&this.alarms.some(a=>a.on)){this.quiet=0;this.alarmed=true;this.alarm=90;this.raised++;this.sir=0;this.say(L.gun?'Alarm raised: artillery fire':'Alarm raised: rocket attack',3)}}},
   // ---- one lands. Lighter than other explosions, because so many come at once
-  landed(k,obj,d,r){const w=this.w,L=this.salvo;L.hits=(L.hits||0)+1;this.explode=(x,y,z)=>this.burstAt(x,y,z,L.hits);try{this.blast(k,obj,d)}finally{delete this.explode}
+  landed(k,obj,d,r){const w=this.w,L=this.salvo;L.hits=(L.hits||0)+1;this.explode=(x,y,z,kd,kg)=>{const X=Object.getPrototypeOf(this).explode;if(this.desk)X.call(this,x,y,z,kd||'salvo',kg);else this.burstAt(x,y,z,L.hits)};try{this.blast(k,obj,d)}finally{delete this.explode}
     for(const q of[...this.rovers,...this.rides])if(q.b!==r.skip&&!q.b._gone&&this.gapTo(q.b,k)<3.6)this.kill(q.b);
     for(const o of w.near(k[0],k[2])){if(o._gone||o._wk)continue;const T=TYPES[o.t];if(o.t==='objective'||T.nat||T.rug)continue;const g=T.c?this.gapTo(o,k):9;if(T.drive){if(o._rv?false:g<3.6)this.kill(o)}else if(T.tree){if(Math.hypot(o.x-k[0],o.z-k[2])<4.2)w.fell(o)}else if(ruinOf(o)){if(o===obj||g<2.6){const n=(L.hit.get(o)||0)+1;L.hit.set(o,n);this.crackAny(o,3);if(n>=RLHITS)this.raze(o)}}else if(g<3&&(SMASH[o.t]!==undefined||T.line))this.raze(o)}
     for(const o of w.everyTree())if(!o._gone&&Math.abs(o.x-k[0])<4.2&&Math.hypot(o.x-k[0],o.z-k[2])<4.2)w.fell(o)},
