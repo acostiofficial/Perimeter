@@ -11,7 +11,7 @@ Object.assign(World.prototype,{
   hardAt(x,z){return this.paintAt(x,z)>2||!!this.wayAt(x,z,.25)&&!(this.tunnels().length&&this.lidAt(x,z)!==null)},
   // what lies in one square of 11 metres: a mound or two, and the banks along the edge of roads and yards
   heapCell(i,j,D,sand){const L=[],x0=i*DRC,z0=j*DRC,w=this.env.wnd,wa=Math.atan2(w[1],w[0]);
-    for(let q=0;q<2;q++){const a=hash(i*3.7+q*11,j*2.9+5),b=hash(i*1.9+7,j*4.3+q*13),c=hash(i*5.3+q*3,j*1.3+9);if(c>.62)continue;const x=x0+a*DRC,z=z0+b*DRC;if(this.hardAt(x,z)||this.hardAt(x+1.8,z)||this.hardAt(x-1.8,z)||this.hardAt(x,z+1.8)||this.hardAt(x,z-1.8)||this.ceil(x,z,this.h(x,z)+.3)<1e8||Math.hypot(...this.slopeAt(x,z))>.6)continue;
+    for(let q=0;q<2;q++){const a=hash(i*3.7+q*11,j*2.9+5),b=hash(i*1.9+7,j*4.3+q*13),c=hash(i*5.3+q*3,j*1.3+9);if(sand||c>.62)continue;const x=x0+a*DRC,z=z0+b*DRC;if(this.hardAt(x,z)||this.hardAt(x+1.8,z)||this.hardAt(x-1.8,z)||this.hardAt(x,z+1.8)||this.hardAt(x,z-1.8)||this.ceil(x,z,this.h(x,z)+.3)<1e8||Math.hypot(...this.slopeAt(x,z))>.6)continue;
       this.heap(L,x,z,(sand?.22+1.3*D:.05+.62*D)*(.45+.75*a),2.2+3.2*b,1.3+1.7*c,wa+(a-.5)*.9)}
     for(let v=0;v<4;v++)for(let u=0;u<4;u++){const x=x0+(u+.5)*DRC/4,z=z0+(v+.5)*DRC/4;if(this.hardAt(x,z))continue;let gx=0,gz=0;const e=1.9;if(this.hardAt(x+e,z))gx++;if(this.hardAt(x-e,z))gx--;if(this.hardAt(x,z+e))gz++;if(this.hardAt(x,z-e))gz--;if(!gx&&!gz||this.ceil(x,z,this.h(x,z)+.3)<1e8)continue;
       const h=hash(x*1.3,z*2.7);if(h<.08)continue;this.heap(L,x,z,(sand?.05+.7*D:.10+.72*D)*(.65+.55*h),2.1,.85+.35*h,Math.atan2(gx,-gz)+(h-.5)*.25)}
@@ -36,10 +36,12 @@ Object.assign(World.prototype,{
     S.f=f;S.r=far;return S}
 });
 const DRS={};
+// is the living sand drawn; how thick the loose sand lies
+const R_LS=w=>!!(w.R&&LSD.may(w.R,{env:w.env})),sandDeep=D=>clamp(.075+.35*D,.08,.17);
 Object.assign(Renderer.prototype,{
   // the shader of loose snow, mud and sand, made when it is needed for the first time
   bankProg(){if(!this.pBM){this.step='snow drifts';this.pBM=this.prog(VSB,FSM.replace('#version 300 es','#version 300 es\n#define BERM'))}return this.ready(this.pBM)?this.pBM:null},
   heaps(S){const D=this.dr_,gl=this.gl;if(!D||!D.n||S.bg||S.mir||S.md===3)return;const p=this.bankProg();if(!p)return;if(!this.hpV){this.hpV=gl.createVertexArray();this.hpB=gl.createBuffer();gl.bindVertexArray(this.hpV);gl.bindBuffer(gl.ARRAY_BUFFER,this.hpB);for(let i=0;i<5;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null)}
     if(D.new_||this.hpD!==D){D.new_=false;this.hpD=D;gl.bindBuffer(gl.ARRAY_BUFFER,this.hpB);gl.bufferData(gl.ARRAY_BUFFER,D.buf.subarray(0,D.n*20),gl.DYNAMIC_DRAW)}
-    this.uni(p,S,this.VP);gl.uniform4f(p.u.bH,D.r,-1,D.f[0],D.f[2]);gl.uniform4f(p.u.bC,.50,.325,.155,S.env.soK);gl.uniform4f(p.u.qP,S.env.soK===1?Math.min(.72,S.env.soD*.75)*.55:0,0,0,0);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.hpV);gl.drawArraysInstanced(gl.TRIANGLES,0,216,D.n);gl.bindVertexArray(null);this.job('snow drifts')}
+    this.uni(p,S,this.VP);gl.uniform4f(p.u.bH,D.r,-1,D.f[0],D.f[2]);gl.uniform4f(p.u.bC,...LSSAND,S.env.soK);gl.uniform4f(p.u.qP,S.env.soK===1?Math.min(.72,S.env.soD*.75)*.55:this.sh_?sandDeep(S.env.soD)*.55:0,0,0,0);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.hpV);gl.drawArraysInstanced(gl.TRIANGLES,0,216,D.n);gl.bindVertexArray(null);this.job('snow drifts')}
 });

@@ -49,7 +49,7 @@ void main(){float e=max(abs(wp.x),abs(wp.z));if(uv.x>.5){${far?`if(e<${RN*RS/2-8
 ${far?` sh=mix(.22,1.,at.z);float h=wp.y+lP.z,ro=1.-smoothstep(.58,.76,g.y+(n2-.5)*.10),hi=h+(n1-.5)*340.;vec3 R=mix(rA,rB,n2)*(.55+.9*texture(tA,vec3(pw/64.+wp.y/90.,7)).a);if(lG.a>.5)A=mix(A,lG.rgb*(.62+.7*n2*.5),smoothstep(120.,400.,h));else A=mix(A,oC*(.7+.6*n2),smoothstep(lA.y-120.,lA.y+300.,hi)*smoothstep(120.,400.,h));
  A=mix(A,tC*(.55+.5*n2),.75*smoothstep(.55,.8,g.y)*smoothstep(lA.y+90.,lA.y-110.,hi)*smoothstep(.35,.60,n1*.5+n2*.5)*step(lG.a,.5));A=mix(A,R,ro);if(lA.x<9e4)A=mix(A,SN,smoothstep(-110.,170.,h-lA.x+(n1-.5)*500.)*smoothstep(.42,.62,g.y));A*=mix(1.,clamp(at.w,.45,1.15),.6);`:`
  float st=(1.-smoothstep(.68,.84,g.y))*nat;if(st>.01){vec3 w=abs(g);vec4 r=w.x>w.z?texture(tA,vec3(wp.zy/5.5,7)):texture(tA,vec3(wp.xy/5.5,7));A=mix(A,r.rgb*2.*mix(cliffA,cliffB,clamp(.5+.5*sin(wp.y*.75+n2*6.),0.,1.)),st);}cover*=1.-st;`}
- A=mix(A,SN,cover*.95);if(mdA.y>0.)A=mix(A,vec3(.50,.325,.155),mdA.y*.6*(1.-cover));if(wet>0.)A*=mix(1.,.72,wet);
+ A=mix(A,SN,cover*.95);if(mdA.y>0.)A=mix(A,vec3(.58,.415,.235),mdA.y*.6*(1.-cover));if(wet>0.)A*=mix(1.,.72,wet);
 ${four(i=>` if(bN[${i}].w>0.)A=mix(A,vec3(.035,.031,.027),bN[${i}].w*.92*(1.-smoothstep(bN[${i}].z*.8,bN[${i}].z*1.1,distance(pw,bN[${i}].xy)+(n2-.5)*30.)));`)}
  vec3 c=haze(lit(A,g,g,0.,1.,sh),V,dd);o=${far?'vec4(c,1.)*eS':'vec4(c,0.)'};}`;
   M.STD=()=>`${IN}in vec3 op,on;in vec4 ti;flat in vec4 xm;flat in vec2 xo;uniform vec4 tsX[8];

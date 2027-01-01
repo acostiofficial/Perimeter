@@ -27,6 +27,8 @@ const VSB=`#version 300 es
 layout(location=0)in vec4 A;layout(location=1)in vec4 B;layout(location=2)in vec4 C;layout(location=3)in vec4 D;layout(location=4)in vec4 E;uniform mat4 VP;uniform vec4 bH,bC;${ONG}out vec3 wp,wn;out vec2 uv;out vec4 co;
 const vec2 PR[5]=vec2[5](vec2(.90,0.),vec2(1.08,.92),vec2(1.36,1.),vec2(1.95,.42),vec2(2.7,-.10));
 uniform highp sampler2D qH,pM;uniform vec4 qP,qI,dA[20],dB[20];uniform int dN;
+uniform highp sampler2D lsH,lsC;uniform highp vec4 lsW,lsD;/* the living sand (map/living-sand.js) */highp vec4 ls_(highp vec2 p){highp vec2 d=abs(p-lsW.xy);if(max(d.x,d.y)<lsW.z)return textureLod(lsH,p*lsD.w,0.);d=abs(p-lsD.xy);if(max(d.x,d.y)<lsD.z)return vec4(textureLod(lsC,p/163.84,0.).rg,0,0);return vec4(0);}
+float lsh_=0.;
 // bH.y below 0: heaps (map/drifts.js). A: middle and height, B: half length, half width, direction, C: slope, chance
 float hill(vec2 q,float s){float r=dot(q,q);if(r>=1.)return 0.;float k=1.-r;return k*k*(.86+.14*sin(q.x*4.+s*17.)*cos(q.y*3.+s*9.)+.10*sin(q.x*9.+q.y*7.+s*31.));}
 void heap(){int v=gl_VertexID,i=v%6,e=v/6;vec2 g=vec2(e%6,e/6)+vec2(i==1||i==2||i==4,i==2||i==4||i==5);g=g/3.-1.;g*=sqrt(1.-g.yx*g.yx*.5);float d=distance(A.xz,bH.zw),H=A.w*(1.-smoothstep(bH.x*.66,bH.x*.98,d));if(H<.012){gl_Position=vec4(2,2,2,1);return;}
@@ -37,16 +39,17 @@ void heap(){int v=gl_VertexID,i=v%6,e=v/6;vec2 g=vec2(e%6,e/6)+vec2(i==1||i==2||
 float qr(vec2 i){return fract(sin(dot(i,vec2(12.71,31.17)))*4375.85);}
 float qn(vec2 p){vec2 i=floor(p),f=p-i;i=mod(i,289.);f=f*f*(3.-2.*f);return mix(mix(qr(i),qr(i+vec2(1,0)),f.x),mix(qr(i+vec2(0,1)),qr(i+1.),f.x),f.y);}
 // height of the ground, height of the snow on it, and 1 where the table is not ready
-vec3 snow_(vec2 p){vec2 q=p/qP.x,f=fract(q);ivec2 i=ivec2(floor(q));vec2 v=vec2(0);float bad=0.;for(int k=0;k<4;k++){ivec2 j=i+ivec2(k&1,k>>1),b=j>>4;vec4 t=texelFetch(qH,j&511,0);if(abs(t.b-float((b.x+2048)*4096+b.y+2048))>.5)bad=1.;v+=t.rg*((k&1)==1?f.x:1.-f.x)*((k>>1)==1?f.y:1.-f.y);}
+vec3 snow_(vec2 p){vec4 ls=ls_(p);vec2 q=p/qP.x,f=fract(q);ivec2 i=ivec2(floor(q));vec2 v=vec2(0);float bad=0.;for(int k=0;k<4;k++){ivec2 j=i+ivec2(k&1,k>>1),b=j>>4;vec4 t=texelFetch(qH,j&511,0);if(abs(t.b-float((b.x+2048)*4096+b.y+2048))>.5)bad=1.;v+=t.rg*((k&1)==1?f.x:1.-f.x)*((k>>1)==1?f.y:1.-f.y);}
  // blown by the wind (qI.w: where to): long low waves that lie across it, finer ones on them, and hollows between
  float cw=cos(qI.w),sw=sin(qI.w);vec2 u=vec2(p.x*cw+p.y*sw,p.y*cw-p.x*sw);float a=qn(u*vec2(.095,.040)+3.),b=qn(u*vec2(.31,.12)+11.),T=qP.y*v.y*(.62+.95*a*a+.26*(b-.4))+min(qP.y,.16)*.30*v.y*(qn(u*vec2(.95,.42))-.5);
- if(qP.z>.5){vec2 u=(p+${HALF}.)/${SZ}.;if(min(u.x,u.y)>0.&&max(u.x,u.y)<1.)T*=1.-smoothstep(.18,.80,textureLod(pM,u,0.).r);}
+ if(qP.z>.5){vec2 u=(p+${HALF}.)/${SZ}.;if(min(u.x,u.y)>0.&&max(u.x,u.y)<1.)T*=1.-smoothstep(.18,.80,textureLod(pM,u,0.).r)*(1.-smoothstep(.0,.25,ls.g));}
+ {float t0=T;T=max(T+ls.r*smoothstep(.0,.25,v.y),min(T,.018));lsh_=T-t0;}// what the simulation has moved (map/living-sand.js)
  for(int k=0;k<20;k++){if(k>=dN)break;vec2 e=p-dA[k].xy;vec2 l=abs(vec2(e.x*dB[k].y+e.y*dB[k].x,e.x*dB[k].x-e.y*dB[k].y));float d=length(max(l-dA[k].zw,0.));if(d<.5)T=mix(min(T,dB[k].z),T,smoothstep(.02,.45,d));}
  return vec3(v.x,max(T,0.),bad);}
-void cover(){int v=gl_VertexID;vec2 p=vec2(bH.x,bH.z)+(vec2(v%129,v/129)-64.)*bH.w;vec3 a=snow_(p);float e=bH.w,bad=a.z;vec2 q=abs(p-qI.xy);if(max(q.x,q.y)<qI.z)bad=1.;float g=max(abs(p.x-bH.x),abs(p.y-bH.z))/(64.*bH.w);if(qP.w>.5)a.y*=1.-smoothstep(.42,.97,g);float lim=qP.w<.5&&e>.75?.90:.985;if(g>lim)bad=max(bad,qP.w>.5?0.:1.);
+void cover(){int v=gl_VertexID;vec2 p=vec2(bH.x,bH.z)+(vec2(v%129,v/129)-64.)*bH.w;vec3 a=snow_(p);float sa_=lsh_,e=bH.w,bad=a.z;vec2 q=abs(p-qI.xy);if(max(q.x,q.y)<qI.z)bad=1.;float g=max(abs(p.x-bH.x),abs(p.y-bH.z))/(64.*bH.w);if(qP.w>.5)a.y*=1.-(bC.w>2.5?smoothstep(.60,1.15,g):smoothstep(.42,.97,g));float lim=qP.w<.5&&e>.75?.90:.985;if(g>lim)bad=max(bad,qP.w>.5?0.:1.);
  // the edge of a finer net takes the heights of the coarser one around it, so there is no step between them
  if(qP.w<.5&&g>lim-.18&&bad<.5){vec2 o=mod(floor(p/e+.5),2.)*e;if(o.x+o.y>.01){if(o.x*o.y>0.)o.y=-o.y;vec3 l=snow_(p-o),r=snow_(p+o);a.xy=mix(a.xy,.5*(l.xy+r.xy),smoothstep(lim-.18,lim-.04,g));}}
- vec3 x=snow_(p+vec2(e,0)),z=snow_(p+vec2(0,e));float y=a.x+a.y;wp=vec3(p.x,y,p.y);wn=vec3(y-x.x-x.y,e,y-z.x-z.y);if(x.z+z.z>0.)wn=vec3(0,1,0);uv=vec2(1,0);co=vec4(.9,a.y,2,bad);gl_Position=VP*vec4(wp,1);if(bad<.5&&a.y<.02)gl_Position.z+=.00002*gl_Position.w;}
+ float E=max(e,.5);vec3 x=snow_(p+vec2(E,0));x.y-=lsh_-sa_;vec3 z=snow_(p+vec2(0,E));z.y-=lsh_-sa_;float y=a.x+a.y;wp=vec3(p.x,y,p.y);wn=vec3(y-x.x-x.y,E,y-z.x-z.y);if(x.z+z.z>0.)wn=vec3(0,1,0);uv=vec2(1,0);co=vec4(.9,a.y,2,bad);gl_Position=VP*vec4(wp,1);if(bad<.5&&a.y<.02)gl_Position.z+=.00002*gl_Position.w;}
 void main(){if(bH.y<-1.5){cover();return;}if(bH.y<0.){heap();return;}int v=gl_VertexID,i=v%6,q=(v%24)/6;float sd=v<24?-1.:1.;bool r=i==1||i==2||i==4,f=i==2||i==4||i==5;vec3 L=f?C.xyz:A.xyz,R=f?D.xyz:B.xyz,c=(L+R)*.5,h=(R-L)*.5;
  float st=(f?E.y:E.x)*(1.-smoothstep(.85,.99,(bH.x-E.z)/bH.y))*(1.-smoothstep(${(MARKS*.6).toFixed(1)},${MARKS.toFixed(1)},bH.w-E.w)),d=distance(c,eye);st*=1.-smoothstep(70.,130.,d);
  int k=int(C.w+.5)/8;if(st<=.01||(bC.w<1.5?k!=2:bC.w<2.5?k!=6:k>1)){gl_Position=vec4(2,2,2,1);return;}vec2 P=PR[q+(r?1:0)];float n=sin(c.x*2.7+c.z*3.3+sd*1.7)*.22+sin(c.x*7.1-c.z*6.3+sd*4.)*.16+.86,H=bH.z*st*n;
@@ -56,7 +59,7 @@ Object.assign(Renderer.prototype,{
   // has something just driven over this spot?
   pressed(x,z){const n=this.wN,M=this.wM;if(!M||n<2)return false;const c=SZ/n,i=Math.floor((x+HALF)/c),j=Math.floor((z+HALF)/c);return i>=0&&j>=0&&i<n&&j<n&&M[j*n+i]>120},
   berms(S){const gl=this.gl,E=S.env,D=E.soD||0,k=E.soK;if(!k||!(D>.03)||!this.rutN||!this.rutV||S.bg||S.mir||!this.ready(this.pRut))return;if(!this.bankProg())return;
-    this.uni(this.pBM,S,this.VP);gl.uniform4f(this.pBM.u.bH,this.rutN,this.rutMax,k===1?Math.min(D*.46,.30):k===2?Math.min(D*.5,.15):Math.min(D*.55,.09),S.time||0);gl.uniform4f(this.pBM.u.bC,.50,.325,.155,k);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.rutV);gl.drawArraysInstanced(gl.TRIANGLES,0,k===2?54:48,Math.min(this.rutN,this.rutMax));this.job('snow beside tracks')}
+    this.uni(this.pBM,S,this.VP);gl.uniform4f(this.pBM.u.bH,this.rutN,this.rutMax,k===1?Math.min(D*.46,.30):k===2?Math.min(D*.5,.15):Math.min(D*.55,.09),S.time||0);gl.uniform4f(this.pBM.u.bC,...LSSAND,k);gl.disable(gl.CULL_FACE);gl.bindVertexArray(this.rutV);gl.drawArraysInstanced(gl.TRIANGLES,0,k===2?54:48,Math.min(this.rutN,this.rutMax));this.job('snow beside tracks')}
 });
 Object.assign(Renderer.prototype,{
   // a map of the ground, half a metre a dot, that says where wheels pressed the grass down

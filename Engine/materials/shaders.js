@@ -254,6 +254,9 @@ uniform mat4 VP;uniform float time,pxw;uniform vec3 wnd;out vec3 wp,wn,op,on;
 ${BEND}
 #endif
 out vec2 uv;out vec4 co,ti;flat out mat3 nm;
+#ifdef FOL
+invariant gl_Position;
+#endif
 #if defined(GROUND)&&!defined(FAR)
 uniform highp sampler2D hT;out float hO_;
 float hgt(vec2 q){return texelFetch(hT,ivec2(clamp((q+${HALF}.)/${CELL}.+.5,0.,${GN}.)),0).r;}
@@ -425,7 +428,7 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
 #ifndef FAR
   // a gust shows its way over the grass as a lighter wave
   if(qual>.5&&nat>.3&&thm.x<14.5&&dd<500.&&wnd.z>.1)A*=1.+(gust(pw,time)-.35)*.17*min(wnd.z,1.)*nat*(1.-bE)*(1.-smoothstep(250.,500.,dd));
-  vec4 fd=vec4(0);vec2 fx_=vec2(0);if(crK>0.&&nat>.01){fd=parcel(pw,FP,fx_);fd.x*=crK*nat;if(fd.x>.004){bool pl=fd.z>=.84||fd.z>=.34&&fd.z<.62;vec3 C=(fd.z<.34?lF[0]:fd.z<.62?lF[1]:fd.z<.84?lF[2]:lF[3])*(.64+.28*fd.w)*(pl&&crK>.5?vec3(.74,.65,.56):vec3(1.));
+  vec4 fd=vec4(0);vec2 fx_=vec2(0);if(crK!=0.&&nat>.01&&(crK>0.||dd>85.)){fd=parcel(pw,FP,fx_);fd.x*=(crK>0.?crK:-crK*smoothstep(85.,230.,dd))*nat;if(fd.x>.004){bool pl=fd.z>=.84||fd.z>=.34&&fd.z<.62;vec3 C=(fd.z<.34?lF[0]:fd.z<.62?lF[1]:fd.z<.84?lF[2]:lF[3])*(.64+.28*fd.w)*(pl&&abs(crK)>.5?vec3(.74,.65,.56):vec3(1.));
     // rows, the wheel tracks between them, thin and lush places, bare soil in between
     float rs=pl?.92:.46,rw=fract(fd.y/rs),rd=abs(rw-.5)*2.,rf=1.-smoothstep(rs*.12,rs*.45,FP),tr=(1.-smoothstep(.20,.34,abs(abs(mod(fd.y,13.)-6.5)-.95)))*(1.-smoothstep(.4,2.,FP)),pt=vf(pw+11.,.045)*.6+vf(pw+63.,.17)*.4;vec3 so=vec3(0),sb=vec3(0);float sw=0.;smp(15,2.6,pw,gx,gy,so,sb,sw,1.);so/=sw;sb/=sw;float lu=dot(so,vec3(.33))*2.;
     C*=(.80+.36*pt)*mix(1.,.62+.76*lu,FL?0.:.55);vec3 dt=mix(C,vec3(.17,.135,.095)*(.5+1.2*lu),pl?.0:.62);C=mix(C,mix(dt,C*1.12,smoothstep(.15,.6,rd)),rf*(pl?.0:.85));C*=mix(1.,pl?.62+.55*rd:1.,rf);C=mix(C,dt*.86,tr*.55);
@@ -638,9 +641,16 @@ void main(){int f_=int(im.x+.5);vec3 X,Y,Z;float t_=floor(im.y+mix(.485,.515,ign
 uniform vec4 bC;
 uniform highp sampler2D lsH,lsC;uniform highp vec4 lsW,lsD;/* the living sand (map/living-sand.js) */highp vec4 ls_(highp vec2 p){highp vec2 d=abs(p-lsW.xy);if(max(d.x,d.y)<lsW.z)return textureLod(lsH,p*lsD.w,0.);d=abs(p-lsD.xy);if(max(d.x,d.y)<lsD.z)return vec4(textureLod(lsC,p/163.84,0.).rg,0,0);return vec4(0);}
 uniform sampler2D lsR;uniform vec4 lsT;// the wind's ripples; direction of the wind, are there ripples, time
+uniform vec3 g3[3];uniform vec4 thm,bH,qP;
+// the colour of the desert at this place, by the same sums as the ground (GROUND above)
+vec3 desert_(vec2 pw,float dd){float tn=smoothstep(.18,.82,.5+(nz2(pw+97.,34.)-.5)*.62);vec3 ti_=tn<.5?mix(g3[2],g3[0],tn*2.):mix(g3[0],g3[1],tn*2.-1.);vec4 cr=nz4(pw+9.,1.9);float br=.5+(nz2(warp(pw,8.),22.)-.5)*.6-.659+(cr.r-.5)*.115+(cr.a-.5)*.09,ew=.013+min(nzP,40.)*.035,far_=smoothstep(18.,70.,dd),
+  dp=min(min(1.,thm.y*1.62)*(.80+.40*cr.g)*mix(1.,.2,smoothstep(60.,700.,dd))*smoothstep(-ew,ew,br),.96)*mix(.35,1.,far_);vec3 m=textureLod(tA,vec3(.5,.5,thm.x),20.).rgb,e=textureLod(tA,vec3(.5,.5,15.),20.).rgb,a=m*ti_*2.;
+  if(dd<220.&&far_>0.){vec2 gx=dFdx(pw),gy=dFdy(pw);vec3 t=textureGrad(tA,vec3(pw/3.1,thm.x),gx/3.1,gy/3.1).rgb*.55+textureGrad(tA,vec3((pw.yx+3.)/11.7,thm.x),gx.yx/11.7,gy.yx/11.7).rgb*.45;a*=mix(vec3(1),t/max(m,vec3(1e-3)),far_*(1.-smoothstep(150.,220.,dd)));}
+  a=mix(a,e*thm.w*vec3(.262,.208,.138),dp);float v1=clamp((cr.r-.5)*2.4,-1.,1.),v2=clamp((nz(pw+238.,18.)-.5)*2.4,-1.,1.),v3=clamp((nz(pw+274.,140.)-.5)*2.4,-1.,1.);
+  return a*1.01*(1.+.06*v1)*(1.+.10*v2)*(1.+.12*v3)*mix(vec3(1.01,1.015,.92),mix(vec3(.94,1.035,.94),vec3(1.08,.995,.90),clamp(.5+.36*v3+.24*v2,0.,1.)),1.-dp);}
 void main(){float dd=length(eye-wp);vec3 V=normalize(eye-wp),n=co.z>.5?normalize(wn):normalize(cross(dFdx(wp),dFdy(wp)));n*=sign(n.y+1e-4);nzP=max(length(dFdx(wp.xz)),length(dFdy(wp.xz)));float k=1.-smoothstep(12.,45.,dd),b=vn(wp.xz*6.)*.6+vn(wp.xz*19.)*.4;bool fl=uv.x<.5,mud=bC.w>1.5&&bC.w<2.5;
-  if(co.z>1.5&&(co.w>.001||co.y<.012))discard;if(b<smoothstep(1.7,2.7,uv.x)*.72||mud&&b<1.-co.y*1.6)discard;
-  if(qual>.5){vec2 g=nzSlope(wp.xz,.55)*.10+nzSlope(wp.xz+7.,.16)*(mud?.055:.030);n=normalize(mix(n,vec3(0,1,0),co.z>.5?0.:.30)-vec3(g.x,0.,g.y)*k*(bC.w>2.5?.45:2.));}
+  if(co.z>1.5&&(co.w>.001||co.y<.012))discard;float fz_=0.;if(co.z>1.5&&bC.w>2.5&&qP.w>.5){fz_=smoothstep(.56,.88,length(wp.xz-bH.xz)/(64.*bH.w)+(nz2(wp.xz,9.)-.5)*.22);if(fz_>.02&&fz_>.02+.96*fract(ign(gl_FragCoord.xy)+zU.y*.618034))discard;}if(b<smoothstep(1.7,2.7,uv.x)*.72||mud&&b<1.-co.y*1.6)discard;
+  if(qual>.5){vec2 g=nzSlope(wp.xz,.55)*.10+nzSlope(wp.xz+7.,.16)*(mud?.055:.030);n=normalize(mix(n,vec3(0,1,0),co.z>.5?0.:.30)-vec3(g.x,0.,g.y)*k*(bC.w>2.5?.20:bC.w<1.5?1.1:2.));}
   float lt=0.,la=1e3,rp=0.,rh=.6;bool sa=bC.w>2.5;
   if(qual>.5&&!mud&&co.z>.5){vec2 p=wp.xz,gx=dFdx(p),gy=dFdy(p);
     if(co.z>1.5&&dd<150.){// what was pressed, pushed up and slid: its slope, and how freshly it was turned over
@@ -649,7 +659,7 @@ void main(){float dd=length(eye-wp);vec3 V=normalize(eye-wp),n=co.z>.5?normalize
     if(lsT.z>.5&&dd<220.){vec2 w=lsT.xy,z=vec2(-w.y,w.x),u=vec2(dot(p,w),dot(p,z))+(vec2(nz2(p+13.,21.),nz2(p+31.,27.))-.5)*6.;vec2 ux=vec2(dot(gx,w),dot(gx,z))/6.,uy=vec2(dot(gy,w),dot(gy,z))/6.;
       vec4 r=mix(textureGrad(lsR,u/6.,ux,uy),textureGrad(lsR,u/7.7+.37,ux*.78,uy*.78),smoothstep(.40,.60,nz2(p+77.,29.)));rp=smoothstep(.20,.50,nz2(p,41.)*.62+nz(p+5.,11.)*.38)*(1.-smoothstep(.10,.55,lt))*smoothstep(.70,.90,n.y)*(co.z>1.5?smoothstep(.02,.06,co.y):1.);
       vec2 s=(r.rg-.5)*1.15*rp;s=w*s.x+z*s.y;n=normalize(vec3(n.x/max(n.y,.2)-s.x,1.,n.z/max(n.y,.2)-s.y));rh=mix(.6,r.b,rp);}}
-  vec3 A=mud?vec3(.105,.073,.045)*(.60+.75*b):bC.w>2.5?bC.rgb*(.95+.08*b)*(.90+.20*nz2(wp.xz+3.,17.)):vec3(.80,.85,.90)*(.90+.14*b);
+  vec3 A=mud?vec3(.105,.073,.045)*(.60+.75*b):bC.w>2.5?desert_(wp.xz,dd)*(.96+.08*b):vec3(.80,.85,.90)*(.90+.14*b);
   if(sa){A*=.70+.30*smoothstep(.0,.42,rh)+.09*rh;/* freshly turned sand comes from below: darker, until the sun has dried it */A*=mix(vec3(1),vec3(.80,.775,.74),lt*(1.-smoothstep(25.,110.,la)))*mix(1.,.955,lt);if(dd<9.){float q=vn(wp.xz*230.)*.55+vn(wp.xz*520.+7.)*.45;A*=1.+(q-.5)*.34*(1.-smoothstep(2.5,9.,dd));}}else if(!mud)A*=mix(1.,.94,lt);
   float ro=mud?mix(.60,.34,fl?.45+.55*b:b*.5):bC.w>2.5?.95:.85;
   if(qual>.5&&bC.w<1.5){sA_=.5;sW_=vec3(.27,.34,.43);sC_=vec3(.62,.86,1.);nR_=n;}
@@ -667,7 +677,11 @@ void main(){float dd=length(eye-wp),fx_=max(length(vec2(dFdx(uv.x),dFdy(uv.x))),
   if(wet>0.){float l=dot(A,vec3(.3,.6,.1));A=mix(A,l*vec3(.80,1.10,.42),.50*wet*clamp(ti.w,0.,1.))*mix(1.,.74,wet);}
   mtF_=.16;vec3 c=fogIt(shade(A,n,V,mix(.82,.52,y*(1.-smoothstep(6.,18.,dd))),0.,tr,oc,wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,.04));}
 #elif defined(FOL)
-void main(){int id=int(co.a*255.+.5)-1;bool pk=id>39,nd_=id==21||id==41,bk_=id==40||id==42;int ly=pk?id-40:id;vec2 uv_=id==41?clamp(uv,.002,.998):uv;vec4 a=texture(tA,vec3(uv_,ly),lb_);if(pk)a.rgb*=a.rgb;float dd=length(eye-wp),pd_=0.;vec3 fg_=cross(dFdx(wp),dFdy(wp));fg_*=(fg_.y<0.?-1.:1.)*inversesqrt(max(dot(fg_,fg_),1e-28));if(nd_&&snowy>0.&&qual>.5&&dd<70.)pd_=snowy*smoothstep(.34-.16*snA,.60-.16*snA,vn(wp.xz*2.3+wp.y*.7)*.40+vn(wp.xz*9.+wp.y*6.)*.14+fg_.y*.42)*step(0.,dot(fg_,eye-wp))*smoothstep(.10,.34,textureLod(tA,vec3(uv_,ly),id==41?5.5:4.5).a);{float av_=a.a+pd_*(.30+.25*snA);if(!nd_&&!bk_&&id!=22&&id!=43)av_*=mix(smoothstep(.03,.25,abs(dot(fg_,(eye-wp)/max(dd,.01)))),1.,smoothstep(45.,90.,dd));float cu_=pk?mix(.42,.22,smoothstep(8.,55.,dd)):mix(.45,.28,smoothstep(20.,90.,dd));/* how much of the pixel the leaf covers: over a few pictures its edge becomes soft */if(zU.y>.5&&nat_>.5?(av_-cu_)/clamp(fwidth(av_),.03,.6)+.5<.04+.92*fract(ign(gl_FragCoord.xy)+zU.y*.618034):av_<cu_)discard;}if((id==22||id==43)&&dd>1.){vec3 e_=(eye-wp)/dd;float u_=smoothstep(.40,.80,e_.y);if(u_>0.&&a.a*mix(1.,smoothstep(.06,.40,abs(dot(fg_,e_))),u_)<.24)discard;}if(dd<1.2&&ign(gl_FragCoord.xy)>smoothstep(.45,1.2,dd))discard;vec3 V=normalize(eye-wp),n=normalize(wn);
+void main(){int id=int(co.a*255.+.5)-1;bool pk=id>39,nd_=id==21||id==41,bk_=id==40||id==42;int ly=pk?id-40:id;vec2 uv_=id==41?clamp(uv,.002,.998):uv;vec4 a=texture(tA,vec3(uv_,ly),lb_);if(pk)a.rgb*=a.rgb;float dd=length(eye-wp),pd_=0.;vec3 fg_=cross(dFdx(wp),dFdy(wp));fg_*=(fg_.y<0.?-1.:1.)*inversesqrt(max(dot(fg_,fg_),1e-28));if(nd_&&snowy>0.&&qual>.5&&dd<70.)pd_=snowy*smoothstep(.34-.16*snA,.60-.16*snA,vn(wp.xz*2.3+wp.y*.7)*.40+vn(wp.xz*9.+wp.y*6.)*.14+fg_.y*.42)*step(0.,dot(fg_,eye-wp))*smoothstep(.10,.34,textureLod(tA,vec3(uv_,ly),id==41?5.5:4.5).a);{float av_=a.a+pd_*(.30+.25*snA);if(!nd_&&!bk_&&id!=22&&id!=43)av_*=mix(smoothstep(.03,.25,abs(dot(fg_,(eye-wp)/max(dd,.01)))),1.,smoothstep(45.,90.,dd));float cu_=pk?mix(.42,.22,smoothstep(8.,55.,dd)):mix(.45,.28,smoothstep(20.,90.,dd));/* how much of the pixel the leaf covers: over a few pictures its edge becomes soft */if(zU.y>.5&&nat_>.5?(av_-cu_)/clamp(fwidth(av_),.03,.6)+.5<.04+.92*fract(ign(gl_FragCoord.xy)+zU.y*.618034):av_<cu_)discard;}if((id==22||id==43)&&dd>1.){vec3 e_=(eye-wp)/dd;float u_=smoothstep(.40,.80,e_.y);if(u_>0.&&a.a*mix(1.,smoothstep(.06,.40,abs(dot(fg_,e_))),u_)<.24)discard;}if(dd<1.2&&ign(gl_FragCoord.xy)>smoothstep(.45,1.2,dd))discard;
+#ifdef PRE
+  o=vec4(0);return;
+#endif
+  vec3 V=normalize(eye-wp),n=normalize(wn);
   // the length of the normal says how deep inside the crown this leaf hangs: .4 near the trunk, 1 outside
   float oc=clamp(length(wn)/length(nm[1]),.4,1.),nr=1.-smoothstep(25.,45.,dd),thk=nd_?.42:.85,tr=.75,sn_=0.;bool back=false;
   if(qual>.5){vec3 dx=dFdx(wp),dy=dFdy(wp);vec2 ux=dFdx(uv),uy=dFdy(uv);vec4 b=textureGrad(tB,vec3(uv_,ly),ux,uy);thk=bk_?0.:pk?.5:b.a;if(nr>0.){float de=ux.x*uy.y-ux.y*uy.x;vec3 T=dx*uy.y-dy*ux.y,B=dy*ux.x-dx*uy.x;float q=(de<0.?-1.:1.)*inversesqrt(max(max(dot(T,T),dot(B,B)),1e-24));T*=q;B*=q;back=dot(cross(T,B),V)<0.;vec2 e=(b.xy*2.-1.)*(back?-1.:1.);n=normalize(n+(T*e.x+B*e.y)*.85*nr);}}
