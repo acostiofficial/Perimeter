@@ -27,9 +27,9 @@ Object.assign(Renderer.prototype,{
     const cur=m.key===null?null:G.get(m.key);if(m.key===null||!cur){m.key=bk;m.k=0}else if(bk===null||bk!==m.key&&b.w>cur.w*1.3){on=false;if(m.k<=0){m.key=bk;on=true}}
     if(G.size>1)m.other=true;const g=m.key===null?null:G.get(m.key);if(!g)return m;m.k=clamp(m.k+(on?dt:-dt)/.15,0,1);m.y=g.y/g.n;m.L=g.L;
     // a card that falls behind first gets a smaller picture, then every second one, then only the sky
-    if(this.gs>6){m.slow=clamp(m.slow+(this.gpu>24?dt:this.gpu<13?-dt*.25:0),-4,1.5);if(m.slow>=1.5&&m.lv<3){m.lv++;m.slow=0}else if(m.slow<=-4&&m.lv>0){m.lv--;m.slow=0}}if(m.lv>2)m.k=0;m.g=g;return m},
+    if(this.gs>6){m.slow=clamp(m.slow+(this.gpu>14.5?dt:this.gpu<8?-dt*.25:0),-4,1.5);if(m.slow>=1.5&&m.lv<3){m.lv++;m.slow=0}else if(m.slow<=-4&&m.lv>0){m.lv--;m.slow=0}}if(m.lv>2)m.k=0;m.g=g;return m},
   // the mirrored view. It leaves everything as it was: camera, lists, sizes
-  mirrored(S){const m=this.lakes(S);if(!m.g||!(m.k>0)){m.k=m.g?m.k:0;m.g=null;return}const gl=this.gl,E=S.env,ice=E.snowy>0,g=m.g;m.g=null;m.on=true;m.n++;if(m.lv>1&&m.n&1&&m.t_&&m.was===m.key)return;m.was=m.key;
+  mirrored(S){const m=this.lakes(S);if(!m.g||!(m.k>0)){m.k=m.g?m.k:0;m.g=null;return}const gl=this.gl,E=S.env,ice=E.snowy>0,g=m.g;m.g=null;m.on=true;m.n++;if((m.lv>1||window.perimeter?.play)&&m.n&1&&m.t_&&m.M&&m.was===m.key)return;m.was=m.key;
     if(!this.pMA)this.pMA=this.prog(VQ,FMA);if(!this.ready(this.pMA)){m.k=0;return}
     const f=MIRSIZE[this.qi]*(m.lv?.7:1)*(ice?.6:1),w=Math.max(64,Math.round(Math.min(this.cw,2560)*f/8)*8),h=Math.max(40,Math.round(w*this.H/this.W/4)*4);if(!m.t_||m.w!==w||m.h!==h){this.noMirror();const s={all:[]},o=this.target(s,w,h,gl.RGBA16F,gl.HALF_FLOAT,true);gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);m.t_=o;m.w=w;m.h=h}
     const V0=this.V,P0=this.P,VP0=this.VP,pl0=this.pl,W0=this.W,H0=this.H,cN=this.cN_,oN=this.oN,sb=this.sb.L.length,L0=this.list,keep=L0.map(q=>[q,q.k,q.f]),st=['woodR','railF','tieF','bareF'].map(k=>[k,this[k]]),set=this.ft.set,y=m.y,e=S.eye;for(const q of L0){q.k=0;q.f=q.f2||null}this.list=[];

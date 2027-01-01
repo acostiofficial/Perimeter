@@ -13,7 +13,7 @@
     const h=at(.03);E.fogC=E.fogC.map((v,q)=>lerp(v,h[q]*.72,.55*k));E.zen=at(1).map((v,q)=>lerp(E.zen[q],v,k));/* the haze has the colour of the very sky that stands behind it, and is a little darker: mountains turn blue with distance and never white */if(E.fogS){const row=(j,i,q)=>T[(j*LW+i)*4+q],F=[];for(const i of[20,45,62])for(let q=0;q<3;q++)F.push((row(6,i,q)+row(8,i,q))/2*[.70,.74,.76][q]);for(const i of[20,45,62])for(let q=0;q<3;q++)F.push(row(13,i,q)*[.80,.82,.84][q]);E.fogS=Float32Array.from(E.fogS,(v,i)=>lerp(v,F[i],k))}
     // clear air: the hills stay green for a long way
     E.fogD*=lerp(1,.66,k);if(E.vh)E.vh*=lerp(1,.22,k);
-    if(E.cl&&!cloudProfileClean(M.cloudProfile))E.cl={...E.cl,cov:lerp(E.cl.cov,Math.min(E.cl.cov,.43),k),den:lerp(E.cl.den,33,k),puff:1,ci:E.cl.ci*lerp(1,.55,k),mac:E.cl.mac*lerp(1,.4,k)};
+    if(E.cl&&!cloudProfileClean(M.cloudProfile))E.cl={...E.cl,cov:lerp(E.cl.cov,Math.min(E.cl.cov,.43),k),den:lerp(E.cl.den,33,k),puff:1,ci:E.cl.ci*lerp(1,.80,k),mac:Math.max(E.cl.mac,.22*k)};
     return E};
   // the picture: whites are white, greens are green, no brown over everything
   const S={te:-.10,ti:0,ol:0,sa:1.11,co:1.15,hi:[1.03,1.005,.97],es:-.30,em:.17,eh:.46,gn:.40,gh:.26,lf:-.6};
