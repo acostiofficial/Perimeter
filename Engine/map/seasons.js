@@ -42,8 +42,8 @@ const WEATHERS=[
  [wx('Clear'),wx('Snow',{snow:1,wind:.35,sun:.4,fog:.0056,cloud:1,grey:1}),wx('Blizzard',{snow:2.3,wind:2,sun:.2,fog:.021,cloud:1,grey:1,sight:.5}),wx('Freezing fog',FOGGY)],
  [wx('Clear'),wx('Showers',{rain:.6,wind:.5,sun:.55,fog:.0034,cloud:.95,grey:.6}),wx('Windy',{petals:1,wind:1.2,cloud:.72,grey:.12}),wx('Morning fog',FOGGY),AFTER],
  [wx('Clear'),wx('Rain',{rain:1.1,wind:.8,sun:.2,fog:.005,cloud:1,grey:1}),wx('Windy',{leaves:1,wind:1.35,sun:.9,cloud:.78,grey:.2}),wx('Fog',FOGGY),AFTER]];
-// how much of what you see is lost in one metre of clear air: after 1 km a fifth has gone, after 3 km half, after 8 km nearly all
-const CLEARFOG=1/4300;
+// how much of what you see is lost in one metre of clear air: after 3 km a third has gone, after 8 km two thirds
+const CLEARFOG=1/7200;
 // how hard it rains or snows (M.pow: 0 light, 1 normal, 2 heavy, 3 extreme) changes how much falls, the wind and how far you see
 // how deep the snow lies in winter, in metres: by the strength chosen for the weather
 // or chosen in the Mission panel (M.cov: 0 none to 4 very deep; not set: by the weather)
