@@ -1,6 +1,6 @@
 "use strict";
 // Portable project format. Store-only ZIP, UTF-8 filenames, CRC32; no imported scripts run.
-const PROJECT_SCHEMA=1, BUILDER_VERSION=241, PROJECT_FORMAT='perimeter-builder-project';
+const PROJECT_SCHEMA=1, BUILDER_VERSION=242, PROJECT_FORMAT='perimeter-builder-project';
 const ProjectZip=(()=>{
   const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true}),MAX=180*1024*1024;
   const table=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0});
