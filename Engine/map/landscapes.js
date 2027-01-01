@@ -19,14 +19,14 @@ const LANDS=[
 const LANDSNOW=['By season','No snow','On the peaks','Everywhere'],LANDTIME=['Same as mission','Spring','Summer','Autumn','Winter'],LANDTH=[-1,3,0,4,2];
 // meadow, forest, second forest colour with how much of it, and how far snow comes down, by season in the order of THEMES
 const LANDCOL=[
-  {g:0x74804c,t:0x33452f,u:0x4d5f36,m:.35,tops:0x8a8458,down:0},
+  {g:0x74804c,t:0x33452f,u:0x4d5f36,m:.35,tops:0x666c42,down:0},
   {g:0xb98d5a,t:0x8d6a44,u:0xa57b4d,m:.5,tops:0xb98a5c,down:1e5,red:1},
   {g:0xa39c82,t:0x2f3f36,u:0x6b655a,m:.4,tops:0x9a9484,down:0},
-  {g:0x8a9f54,t:0x3b5534,u:0x7f9648,m:.5,tops:0x8f9a5a,down:-190},
+  {g:0x8a9f54,t:0x3b5534,u:0x7f9648,m:.5,tops:0x727e48,down:-190},
   {g:0xa58a48,t:0x3a4a2a,u:0xa86f2c,m:.5,tops:0x9a7544,down:-90}];
 // what a mission has: the numbers its mountains are drawn with. E: the light of the mission
 function landOf(M,E,W){const T=LANDS[M.land??0]||LANDS[0],th=M.lsea?LANDTH[M.lsea]:M.theme,C=LANDCOL[th],s=M.lsnow||0,snow=s===1||!T.amp&&s!==3?1e5:s===2?T.amp*.62+(T.peaks?300:0):s===3?-1e4:th===2?-700:!T.ice?1e5:T.snow+(C.down>9e4?1e5:C.down),rock=C.red?[lin(0xa4694a),lin(0xcf9b6a)]:[lin(T.a||0x6b6864),lin(T.b||0x8e877e)];
-  return{T,playEdge:missionHalf(M),treeEdge:treeHalf(M),key:T.id+[PLACE.x,PLACE.z,PLACE.y]+E.sunD.map(v=>v.toFixed(2)),sun:E.sunD,snow,trees:C.red?-1e4:T.trees||9e3,rock,top:lin(T.map&&!C.red?[0x958048,0,0x9a9484,0x95904f,0xa2753c][th]:C.tops),g:lin(C.g),own:th===M.theme?0:1,map:T.map?1:0,fields:(FIELDS[th]||FIELDS[0]).flatMap(c=>lin(c)),white:M.theme===2?1:0,...(th===4?autumnLand(M,C):{})}}
+  return{T,playEdge:missionHalf(M),treeEdge:treeHalf(M),key:T.id+[PLACE.x,PLACE.z,PLACE.y]+E.sunD.map(v=>v.toFixed(2)),sun:E.sunD,snow,trees:C.red?-1e4:T.trees||9e3,rock,top:lin(T.map&&!C.red?[0x626b3c,0,0x9a9484,0x6f7a40,0x8a6836][th]:C.tops),g:lin(C.g),own:th===M.theme?0:1,map:T.map?1:0,fields:(FIELDS[th]||FIELDS[0]).flatMap(c=>lin(c)),white:M.theme===2?1:0,...(th===4?autumnLand(M,C):{})}}
 
 // ---- shape. Everything is made of one square piece of mountain range, worn down by rivers in a long calculation
 // (tools/erode-mountains.c) and kept in textures/landscape/mountains.webp: slope east, slope south, hollows, height.

@@ -322,7 +322,6 @@ body.photo.studio-active{--set-strip:0px}.studio-active #hint{bottom:calc(var(--
 
 /* THE MENUS OF THE GAME (interface/menu-look.js): dark field green, bone-coloured letters, one signal colour. The Builder keeps its own look */
 .wrap.mz{--paper:#121a17;--card:#1d2824;--ink:#ebe6d3;--line:#34433c;--bar:#e9e2c8;--bar2:#2a3832;--hot:#cf4320;--dim:#a3ada2;--in:#0b110f;color-scheme:dark;color:var(--ink);background:rgba(7,12,10,.50);backdrop-filter:blur(5px)}
-@media(min-width:1180px){.wrap.mz{justify-items:start;padding-left:max(48px,5vw)}}
 .mz .card{width:min(600px,100%);max-height:min(100%,880px);padding:26px 28px 0;gap:14px;border-radius:10px;background:var(--paper);border:1px solid rgba(233,226,200,.12);box-shadow:0 24px 70px rgba(0,0,0,.5);scrollbar-width:thin;scrollbar-color:#4a5a52 transparent}
 .mz .card.mzw{width:min(900px,100%)}
 .mz .card::after{content:"";flex:none;height:12px}

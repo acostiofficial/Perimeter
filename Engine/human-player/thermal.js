@@ -1,6 +1,6 @@
 "use strict";
 // THERMAL VISION: a picture of warmth. Soldiers, running engines, fires and stoves glow, whatever the light and however thick the fog.
-// N puts the goggles on, J goes through the kinds of picture. Scopes and binoculars show it too when the mission allows it
+// N puts the goggles on, T goes through the kinds of picture. Scopes and binoculars show it too when the mission allows it
 // (Player start, Thermal scope). The warm things are drawn once more, alone, into a small picture (Renderer.heatMap); its colours come from materials/shaders.js
 
 const THERM=['Night vision','White hot','Black hot','Iron','Rainbow','Red alert','Outline'];
@@ -86,4 +86,4 @@ Object.assign(Play.prototype,{
   P.droneEye=function(){const U=this.uav;return U.tv&&!this.nanoHand(U)?{md:5,gn:1,tv:[U.tv,this.heatGain(),0,0]}:droneEye.call(this)};
   // with a thermal scope before your eye N switches the scope and not the goggles
   P.goggles=function(){if(this.optic()===2&&!this.nvOn){this.oth=this.oth?0:this.othL||1;if(this.oth)this.othL=this.oth;this.fx('beep',{v:.35});this.say(this.oth?'Thermal scope: '+THERM[this.oth].toLowerCase():'Clear glass',1.4);return}return goggles.call(this)}}
-{const A=App.prototype,{pkey}=A;A.pkey=function(e){const P=this.play;if(P&&!this.paused&&!P.map&&e.code==='KeyJ'&&!e.ctrlKey&&!e.metaKey){if(!e.repeat)P.visNext(e.shiftKey?-1:1);return}return pkey.call(this,e)}}
+{const A=App.prototype,{pkey}=A;A.pkey=function(e){const P=this.play;if(P&&!this.paused&&!P.map&&e.code==='KeyT'&&!e.ctrlKey&&!e.metaKey){if(!e.repeat)P.visNext(e.shiftKey?-1:1);return}return pkey.call(this,e)}}

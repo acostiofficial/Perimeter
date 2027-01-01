@@ -494,11 +494,11 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
       float ly=vn(vec2(h/31.+w1*3.+dot(pw,vec2(.0011,.0016))*2.,w1*3.)),ly2=vn(vec2(h/9.+w1*6.,3.));R=mix(rA,rB,clamp((ly-.5)*(.18+.6*lA.z)+rw*.7+w2*.5-.22,0.,1.));R*=mix(1.,.70+.55*ly2,.05+.8*lA.z)*(.45+.75*rw+.35*w2)*(1.-.22*cc)*(1.-.24*gy_);R=mix(R,mix(rA,rB,.6)*(.75+.5*w3),smoothstep(.70,.82,st0)*.75);}
     // meadows are the ground you know, paler and thinner higher up
     float hg=mix(1.,smoothstep(lA.y+520.+lM*420.,lA.y+80.+lM*330.,hi),mw);if(lG.a>.5)A=mix(A,lG.rgb*(.62+.36*w2+.34*w3),mw);if(lA.w<.5||lG.a>.5)A=mix(A,oC*(.62+.36*w2+.34*w3),smoothstep(lA.y-120.,lA.y+300.,hi)*mw);
-    float wt=lG.a>.5?0.:lA.w,ga=gr*mix(hg,1.,wt);A=mix(R,A,ga);n=normalize(mix(m0,normalize(n-normalize(wn)+m0),ga)+bu*(1.-ga));ro=mix(.9,ro,ga);
+    float wt=lG.a>.5?0.:lA.w,ga=gr*mix(hg,1.,wt);/* bare rock and grass far above the forest: as dark as they really are beside it */R*=mix(1.,.60,smoothstep(900.,4500.,dd));A=mix(R,A*mix(1.,.80,smoothstep(1500.,5000.,dd)),ga);n=normalize(mix(m0,normalize(n-normalize(wn)+m0),ga)+bu*(1.-ga));ro=mix(.9,ro,ga);
     if(fm>.2){float k=smoothstep(.34,.62,fm+(w3-.5)*.18)*ga*(1.-.8*wt);A=mix(A,farm(pw,px)*(.55+.45*w3+1.1*dot(A,vec3(.33))),k*.86);}
     // snow: on what is flat enough, and in the hollows
     if(lA.x<9e4){float e=h-lA.x+(w1-.5)*520.+(w2-.5)*260.-(n0.z*sunD.z+n0.x*sunD.x)*230.+cc*150.,k=smoothstep(-110.,170.,e),deep=smoothstep(200.,1200.,e);float s0=mix(.62,mix(.44,.56,wt),deep)-cc*.07+lM*.02-gy_*.075;sno=k*smoothstep(s0-.07,s0+.08,st0)*mix(mw,1.-ga,wt);A=mix(A,vec3(.80,.85,.91)*(.93+.10*w2),sno);n=normalize(mix(n,normalize(m0+bu*.12),sno));ro=mix(ro,.8,sno);}
-    fo=smoothstep(.46,.62,st0)*smoothstep(lA.y+90.,lA.y-110.,hi);if(lM>.5)fo=smoothstep(.40,.54,st0)*smoothstep(lA.y+70.,lA.y-70.,hi);gS_=mix(.22,1.,at.z);A*=mix(1.,clamp(at.w*(1.-cc*.25),.45,1.15),.6);
+    fo=smoothstep(.46,.62,st0)*smoothstep(lA.y+200.,lA.y-170.,hi);if(lM>.5)fo=smoothstep(.40,.54,st0)*smoothstep(lA.y+210.,lA.y-170.,hi);gS_=mix(.22,1.,at.z);A*=mix(1.,clamp(at.w*(1.-cc*.25),.45,1.15),.6);
     // rivers and lakes, with a shore of gravel. In winter they are frozen
     if(wd>.30){float e=(wd-.5)*96.+(w3-.5)*3.,aw=max(.5,px*.7),wa=smoothstep(-aw,aw,e),sh=smoothstep(-9.,-1.,e+(w3-.5)*7.)*(1.-wa);A=mix(A,vec3(.36,.335,.28)*(.65+.6*w3),sh*.8*(1.-.8*sno));fo*=1.-max(wa,sh*.8);
       vec3 C=mix(vec3(.085,.115,.075),mix(vec3(.030,.105,.085),vec3(.022,.150,.150),smoothstep(24.,60.,e)),smoothstep(0.,16.,e));vec2 rp=vec2(vn(pw*.31+vec2(time*.45,time*.2))-.5,vn(pw*.31+vec2(40.-time*.3,time*.4))-.5)*.10+vec2(vn(pw*1.3+time*.8)-.5,vn(pw*1.3+77.-time*.7)-.5)*.10;rp*=(1.-smoothstep(.5,4.,px))*clamp(V.y*5.,.02,1.);
@@ -510,7 +510,7 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
   float worldEdge=max(abs(pw.x),abs(pw.y)),scenic=playEdge<${LIM}.?smoothstep(playEdge-520.,playEdge-20.,worldEdge):0.;float fz=max(smoothstep(fW.x*.74,fW.x,dd),scenic);if(lM>0.&&max(abs(pw.x),abs(pw.y))>800.){float w=texture(fT,pw/${2*LIM}.+.5).r*fo*smoothstep(1000.,1700.,length(pw+lP.xy))*(1.-clamp(dot(P,vec4(1)),0.,1.));A*=1.-.55*smoothstep(.2,.8,w);}A*=1.-.22*lM*smoothstep(1200.,4000.,dd)*(1.-sno);// dark ground under the trees
   if(fz>0.&&fo>.01){float nr=(1.-smoothstep(2.,3.8,px))*(1.-scenic),e=worldEdge,dn=e<=${HALF}.&&scenic<.999?texture(uT,(pw+${HALF}.)/${SZ}.,3.*(1.-nr)).r:texture(fT,pw/${2*LIM}.+.5).r;if(e<=${HALF}.&&scenic>.001&&scenic<.999)dn=mix(dn,texture(fT,pw/${2*LIM}.+.5).r,scenic);dn*=fo*(1.-clamp(dot(P,vec4(1)),0.,1.));if(bF>0.)dn*=smoothstep(115.,200.,wp.y+lP.z+(vn(pw/310.)-.5)*90.);
     if(dn>.015){float br=vf(pw+41.,.045)*.5+vf(pw+7.,.11)*.32+vf(pw+77.,.23)*.18;float DK=lM*smoothstep(.3,.7,dn)*smoothstep(1000.,1700.,length(pw+lP.xy));      vec3 T=vec3(mix(.80*dn*smoothstep(.62-.55*dn,.95-.45*dn,br+.12),smoothstep(.12,.75,dn),DK),.36+.5*vf(pw+19.,.085),.5);float mk=vn(pw*.0085+70.)*.62+vn(pw*.026+31.)*.38+.17*DK;if(nr>0.){vec2 dr=normalize(pw-eye.xz+1e-3);T=mix(T,wood(pw,dr,clamp(-dot(normalize(wn).xz,dr)/max(normalize(wn).y,.2)-(wp.y-eye.y)/max(length(pw-eye.xz),1.),.30,1.7),dn,px,fW.z,mk),nr);}
-      float lf=smoothstep(fW.y+.06,fW.y-.06,mk+(T.z-.5)*.42*nr);vec3 F=mix(tC*(.75+.5*T.z),uC*(uC.r>uC.g*1.25?mix(vec3(1.),vec3(.92,.58,.6),step(.55,fract(T.z*7.3))):vec3(1.)),lf)*(.45+.95*T.y)*(1.-DK*mix(.40+.25*lf,.17,nr));
+      float lf=smoothstep(fW.y+.06,fW.y-.06,mk+(T.z-.5)*.42*nr);vec3 F=mix(tC*(.75+.5*T.z),(uC.r>uC.g*1.25?uC:mix(uC,tC*1.3,.66))*(uC.r>uC.g*1.25?mix(vec3(1.),vec3(.92,.58,.6),step(.55,fract(T.z*7.3))):vec3(1.)),lf)*(.45+.95*T.y)*(1.-DK*mix(.40+.25*lf,.17,nr));
       F=mix(F,vec3(.74,.79,.85),fW.w*(1.-lf*.8)*smoothstep(.30,.75,T.y+(vn(pw*.21)-.5)*.6)*.38);float cv=T.x*mix(1.,.42,lf*fW.w);cv*=nr>0.?mix(fz,smoothstep(T.z-.03,T.z+.03,fz*1.06),nr):fz;A=mix(A,F,cv);n=normalize(mix(n,vec3(0,1,0),cv*mix(.6,.06,DK)));if(DK>0.){vec3 q=normalize(wn);
 #ifdef FAR
       q=n;
@@ -1007,7 +1007,7 @@ float ds(vec2 u){float z=(textureLod(D,u,0.).r-.06)/.94*2.-1.;return 2.*df.x*df.
 // WARMTH AS A PICTURE (human-player/thermal.js). HT: warm things alone
 // the warmth that is ready (S, or TW while goggles come down and on phones), with soft edges: a step along a ridge or a wall is drawn out along its own direction
 float wy(vec2 u){return tv.x>19.?textureLod(TW,u,0.).g:textureLod(S,u,0.).g;}
-float wa(vec2 u){vec2 p=1./(tv.x>19.?vec2(textureSize(TW,0)):vec2(textureSize(S,0)));float c=wy(u),a=wy(u+vec2(-p.x,-p.y)),b=wy(u+vec2(p.x,-p.y)),d=wy(u+vec2(-p.x,p.y)),e=wy(u+p),lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));if(hi-lo<.025)return c;
+float wa(vec2 u){vec2 p=1./(tv.x>19.?vec2(textureSize(TW,0)):vec2(textureSize(S,0)));float c=wy(u),a=wy(u+vec2(-p.x,-p.y)),b=wy(u+vec2(p.x,-p.y)),d=wy(u+vec2(-p.x,p.y)),e=wy(u+p),lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));if(hi-lo<max(.05,hi*.22))return c;
  vec2 g=vec2(-((a+b)-(d+e)),(a+d)-(b+e));float k=1./(min(abs(g.x),abs(g.y))+max((a+b+d+e)*.03,.004));g=clamp(g*k,vec2(-8.),vec2(8.))*p;float A=.5*(wy(u-g*.1667)+wy(u+g*.1667)),B=A*.5+.25*(wy(u-g*.5)+wy(u+g*.5));return B<lo||B>hi?A:B;}
 vec3 warm(vec2 u,vec3 c){vec2 sz=vec2(textureSize(S,0)),n=sz,p=1.5/sz,g=1./vec2(textureSize(HT,0));const vec3 W=vec3(.36,.50,.14);
  float K_=tv.x>19.?tv.x-20.:tv.x>9.?tv.x-10.:tv.x,y=0.;

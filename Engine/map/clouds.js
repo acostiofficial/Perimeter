@@ -9,7 +9,7 @@
 // one kilometre of cloud measure in metres of the world; altitudes of the tufts and the streaks in cloud kilometres
 const CLM=500,CLTUFT=5.2,CLICE=8.2;
 // on each graphics level: how much smaller the picture is than the screen, most steps along a line of sight, length of a step
-const CLQ=[[4,44,1.5],[3.4,64,1.15],[2.8,84,1]];
+const CLQ=[[4,54,1.5],[3.4,64,1.15],[2.8,84,1]];
 // Cloud ray-march budget is separate from texture and terrain quality.
 const cloudQualityClean=v=>v===1||v===2?v:0;
 function cloudBudget(q,mode,touch){const k=CLQ[q]||CLQ[1];return mode===2?{width:1280,steps:Math.round(k[1]*1.25),step:k[2]*.85,fast:0,scale:k[0]}:
@@ -55,7 +55,7 @@ void main(){vec2 k=(q+of)*tn;vec3 dv=X*k.x+Y*k.y-Z,d=normalize(dv);float ld=leng
   // what is far sinks into the haze, less so when you look down on it from the clear air above
   if(w2>0.){float dm=w1/w2,f=exp(-dm*.021*F.w*mix(1.,.55,sat((y0-A.z)*bh)))*(1.-smoothstep(52.,82.,dm));float low=min(dm*${CLM.toFixed(1)},150./max(abs(d.y),.03))*exp(-eye.y/150.);f*=exp(-max(fK-.0035,0.)*low-clamp(fK-.0008,0.,.0027)*min(dm*${CLM.toFixed(1)},75./max(abs(d.y),.02))*exp(-max(eye.y,0.)/400.));L+=T0*L0*f;float a=(1.-Tn)*f;wd+=T0*a*dm;ws+=T0*a;T=T0*(1.-a);}}
  if(y0<=${CLTUFT.toFixed(1)}){float a=T*(1.-S1.a);L+=T*S1.rgb;T*=S1.a;wd+=a*ta;ws+=a;}if(y0<=${CLICE.toFixed(1)}){float a=T*(1.-S2.a);L+=T*S2.rgb;T*=S2.a;wd+=a*tb;ws+=a;}
- o=vec4(L,1.-T);oD=vec4(ws>1e-4?min(wd/ws*${CLM.toFixed(1)},60000.):60000.,0,0,1);}`;
+ o=vec4(L,1.-T);oD=vec4(ws>1e-4?min(wd/ws*${CLM.toFixed(1)},60000.):60000.,min(end*${CLM.toFixed(1)},60000.),0,1);}`;
 // add the new picture to the ones before: where was this bit of cloud on the last one?
 const FCT=`#version 300 es
 precision highp float;in vec2 q;out vec4 o;uniform sampler2D S,G,H;uniform mat4 PV;uniform vec3 X,Y,Z,eye;uniform vec2 tn,of,px;uniform float k0;
@@ -69,8 +69,8 @@ void main(){vec2 u=q*.5+.5;vec4 c=textureLod(S,u,0.),m=c,v=c*c,g=c;for(int i=0;i
 // lay it over the finished land and sky at full size. What stands in front of a cloud stays sharp
 const FCO=`#version 300 es
 precision highp float;in vec2 q;out vec4 o;uniform sampler2D S,G,D;uniform vec3 X,Y,Z;uniform vec2 tn,of,px,nf;uniform float al,fl,fast;uniform vec3 bD;
-void main(){vec2 u=q*.5+.5;vec4 c=textureLod(S,u,0.);if(c.a<.001)discard;if(fast<.5){c*=1.5;for(int i=0;i<4;i++)c-=textureLod(S,u+vec2((i&1)==0?.9:-.9,i<2?.9:-.9)*px,0.)*.125;}c=max(c,vec4(0));c.a=min(c.a,1.);if(c.a<.002)discard;float d=textureLod(G,u,0.).r,z=textureLod(D,u,0.).r;for(int i=0;i<4;i++)d=min(d,textureLod(G,u+vec2((i&1)==0?.8:-.8,i<2?.8:-.8)*px,0.).r);z=(z-.06)/.94*2.-1.;float f=1.;
- if(z<.999999){vec2 k=(q+of)*tn;float s=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x))*length(X*k.x+Y*k.y-Z);f=smoothstep(d*.68,d*.94,s);if(f<.002)discard;}
+void main(){vec2 u=q*.5+.5;vec4 c=textureLod(S,u,0.);if(c.a<.001)discard;if(fast<.5){c*=1.5;for(int i=0;i<4;i++)c-=textureLod(S,u+vec2((i&1)==0?.9:-.9,i<2?.9:-.9)*px,0.)*.125;}c=max(c,vec4(0));c.a=min(c.a,1.);if(c.a<.002)discard;vec2 g=textureLod(G,u,0.).rg;float d=g.x,en=g.y,z=textureLod(D,u,0.).r;for(int i=0;i<4;i++){g=textureLod(G,u+vec2((i&1)==0?.8:-.8,i<2?.8:-.8)*px,0.).rg;d=min(d,g.x);en=max(en,g.y);}z=(z-.06)/.94*2.-1.;float f=1.;
+ if(z<.999999){vec2 k=(q+of)*tn;float s=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x))*length(X*k.x+Y*k.y-Z);f=mix(1.,smoothstep(d*.68,d*.94,s),smoothstep(1.12,1.45,en/max(s,1.)));if(f<.002)discard;}
  c*=f*al;float fk=0.;if(fl>0.)fk=fl*mix(.22,1.,exp((dot(normalize(X*(q.x+of.x)*tn.x+Y*(q.y+of.y)*tn.y-Z),bD)-1.)*5.));o=vec4(c.rgb*(1.+fk*3.2)+c.a*fk*vec3(.35,.4,.55),c.a);}`;
 class CloudLayer{
   constructor(R){this.R=R;this.vis=0;this.on=false;this.f=0;this.sets=new Map()}
@@ -78,8 +78,8 @@ class CloudLayer{
   want(){const R=this.R;return R.hdr&&!this.dead&&!R.soft&&!(R.touch&&!R.qi)&&!R.go.off.volume}
   // nothing here waits for the graphics card
   ok(){const R=this.R;if(R.sky.st<3)return false;try{if(!this.pV){R.step='clouds';this.pV=R.prog(VQ,FCV);this.pT=R.prog(VQ,FCT);this.pO=R.prog(VQ,FCO)}return R.ready(this.pV)&&R.ready(this.pT)&&R.ready(this.pO)}catch(e){console.warn(e);this.dead=true;return false}}
-  buf(){const R=this.R,gl=R.gl,M=R.main,q=cloudBudget(R.qi,this.mode??=cloudQualityClean(LS.get('cloudQuality')),R.touch),s=Math.max(1.25,Math.min(q.scale+(R.touch?.8:0),R.W/(R.touch?230:340)),R.W/q.width),w=Math.max(8,Math.round(R.W/s)),h=Math.max(8,Math.round(R.H/s)),k=w+'x'+h;let b=this.sets.get(k);if(b)return b;
-    if(this.sets.size>1){const[o,v]=this.sets.entries().next().value;for(const t of v.t)gl.deleteTexture(t);for(const f of v.f)gl.deleteFramebuffer(f);this.sets.delete(o)}
+  buf(){const R=this.R,gl=R.gl,M=R.main,q=cloudBudget(R.qi,this.mode??=cloudQualityClean(LS.get('cloudQuality')),R.touch),s=Math.max(1.25,Math.min(q.scale+(R.touch?.8:0),R.W/(R.touch?230:340)),R.W/q.width),w=Math.max(8,Math.round(R.W/s)),h=Math.max(8,Math.round(R.H/s)),k=w+'x'+h;let b=this.sets.get(k);if(b){this.sets.delete(k);this.sets.set(k,b);return b}
+    if(this.sets.size>2){const[o,v]=this.sets.entries().next().value;for(const t of v.t)gl.deleteTexture(t);for(const f of v.f)gl.deleteFramebuffer(f);this.sets.delete(o)}
     const T=(l=gl.LINEAR)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);for(const[a,v]of[[gl.TEXTURE_MIN_FILTER,l],[gl.TEXTURE_MAG_FILTER,l],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,v);return t},Fb=(...t)=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);t.forEach((x,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,x,0));gl.drawBuffers(t.map((x,i)=>gl.COLOR_ATTACHMENT0+i));return f};
     const c=T(),d=T(gl.NEAREST),h0=T(),h1=T();b={w,h,t:[c,d,h0,h1],f:[Fb(c,d),Fb(h0),Fb(h1)],i:0,old:false,s};this.sets.set(k,b);return b}
   draw(S){const R=this.R,gl=R.gl;this.on=false;if(!S.wx||S.bg||S.fogD===0||!this.want()||!this.ok()||!R.go.may('volume'))return;const E=S.env,c=E.cl,al=S.cloudA??1;this.on=true;this.vis=Math.min(1,this.vis+.05);if(!c||al<.01)return;
@@ -88,7 +88,7 @@ class CloudLayer{
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthMask(false);gl.bindVertexArray(R.eV);gl.bindFramebuffer(gl.FRAMEBUFFER,b.f[0]);gl.viewport(0,0,b.w,b.h);this.f=(this.f+1)%64;
     let u=U(this.pV,[['N',gl.TEXTURE_3D,sky.n3],['C',T2,sky.cov],['D',T2,M.d]]);for(const n of['sunD','sunC','skyC','gndC','fogC','zen'])gl.uniform3fv(u[n],E[n]);R.pressU(u,3,sky.off,c);gl.uniform4f(u.A,c.cov,c.den,c.base,c.top);gl.uniform4f(u.B,c.puff,c.ci,c.mac,c.dark);gl.uniform4f(u.F,E.wnd[0],E.wnd[1],sky.clock*.00042,.6+.4*c.air);gl.uniform2f(u.W0,...sky.off);gl.uniform2f(u.px,1/R.W,1/R.H);gl.uniform4f(u.Q0,R.touch?Math.min(44,K.steps):K.steps,K.step*(R.touch?1.4:1),K.fast,b.s*.33);{const k=E.night?.5:1,d=clamp((S.time||0)-(this.nkT??-9),0,.2);this.nkT=S.time||0;this.nk_=this.nk_===undefined||fresh_?k:this.nk_+clamp(k-this.nk_,-d*.06,d*.06);gl.uniform1f(u.nk,this.nk_)}gl.uniform1f(u.jit,(this.f*.6180339)%1);gl.uniform1f(u.fK,(S.fogD??E.fogD)*thinAir(S));gl.uniform1f(u.up_,E.hiK||0);{const k=sstep(260,1500,S.eye[1]),r=Math.max((E.land?.T.back||0)*1.14,12600)/CLM;gl.uniform2f(u.lR,lerp(170,r*.985,k*k),r*.16)}gl.uniform4fv(u.gP,S.glow?S.glow.p:ZERO8);gl.drawArrays(gl.TRIANGLES,0,3);
     // the pictures before count for less right after a change of place or weather
-    const i=b.i^1,now=performance.now(),signature=[c.cov,c.den,c.base,c.top,c.puff,c.ci,c.mac,c.dark,K.fast].join(','),fresh=!b.old||now-b.at>900||b.c!==signature&&!c.soft||Math.hypot(...S.eye.map((v,j)=>v-(b.eye?.[j]??v)))>90||Math.abs(P[5]-(b.fov??P[5]))>.08;b.i=i;b.at=now;b.c=signature;b.eye=Array.from(S.eye);b.fov=P[5];b.n=fresh?0:Math.min(b.n+1,22);gl.bindFramebuffer(gl.FRAMEBUFFER,b.f[1+i]);u=U(this.pT,[['S',T2,tc],['G',T2,td],['H',T2,i?h0:h1]]);if(b.old)gl.uniformMatrix4fv(u.PV,false,b.old);gl.uniform2f(u.px,1/b.w,1/b.h);gl.uniform1f(u.k0,fresh?1:Math.max(1/(b.n+1),.050));gl.drawArrays(gl.TRIANGLES,0,3);b.old=R.VP.slice();
+    const i=b.i^1,now=performance.now(),signature=[c.cov,c.den,c.base,c.top,c.puff,c.ci,c.mac,c.dark,K.fast].join(','),play=!!window.perimeter?.play,turned=b.c!==signature&&!c.soft||Math.abs(P[5]-(b.fov??P[5]))>.08,fresh=!b.old||now-b.at>(play?5000:900)||turned&&!play||Math.hypot(...S.eye.map((v,j)=>v-(b.eye?.[j]??v)))>90;b.i=i;b.at=now;b.c=signature;b.eye=Array.from(S.eye);b.fov=P[5];b.n=fresh?0:Math.min(b.n+1,turned?5:22);gl.bindFramebuffer(gl.FRAMEBUFFER,b.f[1+i]);u=U(this.pT,[['S',T2,tc],['G',T2,td],['H',T2,i?h0:h1]]);if(b.old)gl.uniformMatrix4fv(u.PV,false,b.old);gl.uniform2f(u.px,1/b.w,1/b.h);gl.uniform1f(u.k0,fresh?1:Math.max(1/(b.n+1),.050));gl.drawArrays(gl.TRIANGLES,0,3);b.old=R.VP.slice();
     gl.bindFramebuffer(gl.FRAMEBUFFER,M.fc);gl.viewport(0,0,R.W,R.H);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);u=U(this.pO,[['S',T2,i?h1:h0],['G',T2,td],['D',T2,M.d]]);gl.uniform2f(u.px,1/b.w,1/b.h);gl.uniform1f(u.fast,K.fast);gl.uniform1f(u.al,this.vis*al);gl.uniform1f(u.fl,S.flash||0);gl.uniform3fv(u.bD,S.boltD||[0,1,0]);gl.drawArrays(gl.TRIANGLES,0,3);
     for(const j of[1,2,3]){gl.activeTexture(gl.TEXTURE0+j);gl.bindTexture(T2,null)}gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,M.f);gl.enable(gl.DEPTH_TEST)}
 }

@@ -79,7 +79,7 @@ Object.assign(Train.prototype,{
   P.rideStep=function(dt){return this.p.ride.trn?this.trainHands(dt):rideStep.call(this,dt)};
   P.getOut=function(f){return this.p.ride?.trn?this.leaveTrain(f):getOut.call(this,f)};
   P.rcam=function(){return this.p.ride?.trn?this.trainCam():rcam.call(this)};
-  P.rideKeys=function(){const r=this.p.ride;if(r.trn)return r.cab?[['Drive','W'],['Brake, back','S'],['Stop hard','Space'],['Horn','H'],['Lights','O'],['View','V'],['Get out','E']]:[['Other side','A D'],['Other seat','W S'],['Stand, sit','Space'],['View','V'],['Get out','E']];const k=rideKeys.call(this);if(!r.lift)k.splice(Math.max(0,k.length-1),0,...(r.fly||r.D.jet?[]:[['Horn','H']]),['Lights','O']);return k};
+  P.rideKeys=function(){const r=this.p.ride;if(r.trn)return r.cab?[['Drive','W'],['Brake, back','S'],['Stop hard','Space'],['Horn','H'],['Lights','L'],['View','V'],['Get out','E']]:[['Other side','A D'],['Other seat','W S'],['Stand, sit','Space'],['View','V'],['Get out','E']];const k=rideKeys.call(this);if(!r.lift)k.splice(Math.max(0,k.length-1),0,...(r.fly||r.D.jet?[]:[['Horn','H']]),['Lights','L']);return k};
   P.stepTrains=function(dt){const r=stepTrains.call(this,dt);this.trainSync();return r};
   P.step=function(dt){step.call(this,dt);if(this.state==='run')this.hornStep(dt);else if(this.sx?.mo?.hornme)this.sx.let('hornme')};
   P.hoot=function(t,x,v){/* the driver in the cab sounds the horn himself */if(t.drv&&x)return;return hoot.call(this,t,x,v)};
@@ -92,4 +92,4 @@ Object.assign(Train.prototype,{
   // lamps: the light over the seats at night
   W.lamps=function(e,...a){const L=LP.call(this,e,...a),r=this.app_?.play?.p?.ride;if(r?.trn&&!r.cab&&!this.app_.play.nose&&this.env.tk)L.unshift({id:'coach',kd:3,ng:1,p:mpt(r.c._m,[0,3.2,r.eye()[2]]),r:6.5,c:[.85,.74,.55],d:[0,-1,0],cos:-1.4});return L}}
 // ---- keys: horn (held), lights
-{const A=App.prototype,{pkey}=A;A.pkey=function(e){const P=this.play;if(P&&!this.paused&&!P.map&&P.p.ride&&P.state==='run'&&!P.p.dead&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyO'){if(!e.repeat&&!P.p.ride.lift){const r=P.p.ride;r.lamp=!(r.lamp??!!P.w.env.tk);P.fx('beep',{v:.25,rate:.6});P.say(r.lamp?'Lights on':'Lights off',1)}return}return pkey.call(this,e)}}
+{const A=App.prototype,{pkey}=A;A.pkey=function(e){const P=this.play;if(P&&!this.paused&&!P.map&&P.p.ride&&P.state==='run'&&!P.p.dead&&!e.ctrlKey&&!e.metaKey&&e.code==='KeyL'){if(!e.repeat&&!P.p.ride.lift){const r=P.p.ride;r.lamp=!(r.lamp??!!P.w.env.tk);P.fx('beep',{v:.25,rate:.6});P.say(r.lamp?'Lights on':'Lights off',1)}return}return pkey.call(this,e)}}

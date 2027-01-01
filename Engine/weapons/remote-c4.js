@@ -45,10 +45,10 @@ Object.assign(Play.prototype,{
 });
 {const S=Play.prototype.stick,A=Play.prototype.arm,F=Play.prototype.fuses,H=Play.prototype.shoot,Q=Play.prototype.equip,ST=Play.prototype.step;
   Play.prototype.stick=function(){this.rcNext=GUNS[this.p.gun].remote;const u=this.useC4;if(this.rcNext)this.useC4=this.useRC;try{S.call(this)}finally{if(this.rcNext)delete this.useC4;this.rcNext=0}};
-  Play.prototype.arm=function(k,n,o){A.call(this,k,n,o);if(!this.rcNext)return;const b=this.bombs[this.bombs.length-1],m=this.rcSet()+1;b.rc=1;b.t=1e9;b.bt=0;this.say(m===1?this.desk?'Charge placed. Press T or the right button to set it off':'Charge placed. Tap Set off when you are clear':m+' charges placed',2.4)};
+  Play.prototype.arm=function(k,n,o){A.call(this,k,n,o);if(!this.rcNext)return;const b=this.bombs[this.bombs.length-1],m=this.rcSet()+1;b.rc=1;b.t=1e9;b.bt=0;this.say(m===1?this.desk?'Charge placed. Press J or the right button to set it off':'Charge placed. Tap Set off when you are clear':m+' charges placed',2.4)};
   // remote charges wait: a slow lamp, no beeping. The rest of the list goes on as before
   Play.prototype.fuses=function(dt){for(const b of this.bombs)if(b.rc&&!b.go&&b.t>1e6){const lost=b.o&&b.o._gone;b.beep=9;F_seat(this,b,lost)}F.call(this,dt);for(const b of this.bombs)if(b.rc&&b.t>1e6){b.bt=(b.bt+dt)%1.5;b.on=b.bt<.18}};
-  Play.prototype.shoot=function(){const p=this.p;if(p.tr)return;if(p.gun==='rc4'&&!this.rcN()&&p.draw>.75){this.in.fire=0;if(p.cd<=0){p.cd=.4;this.fx('dry');this.say(this.rcSet()?this.desk?'All charges are placed. Right button or T sets them off':'All charges are placed. Tap Set off':'No remote C4 left. An ammo box has some',1.8)}return}H.call(this)};
+  Play.prototype.shoot=function(){const p=this.p;if(p.tr)return;if(p.gun==='rc4'&&!this.rcN()&&p.draw>.75){this.in.fire=0;if(p.cd<=0){p.cd=.4;this.fx('dry');this.say(this.rcSet()?this.desk?'All charges are placed. Right button or J sets them off':'All charges are placed. Tap Set off':'No remote C4 left. An ammo box has some',1.8)}return}H.call(this)};
   Play.prototype.equip=function(g){if(this.p.tr&&this.p.tr.t<.95&&!this.p.tr.done)return;const t=this.p.tr;if(t){this.p.tr=null;this.p.sq=0}Q.call(this,g)};
   Play.prototype.step=function(dt){ST.call(this,dt);if(this.p.tr&&this.state==='run')this.trigStep(dt)}}
 // what a charge was stuck to is gone and left nothing behind: it drops to the ground

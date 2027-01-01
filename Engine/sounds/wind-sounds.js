@@ -12,7 +12,7 @@ class WindSound{
   step(P,ride,ins,tun){const now=performance.now(),dt=Math.min(.5,(now-(this.at||now))/1000);this.at=now;const p=P.p,w=P.w,W=w.wx||wxOf(w.M),U=P.uav,x=U?U.p[0]:p.x,z=U?U.p[2]:p.z,y=U?U.p[1]:p.y+1.7,v=clamp(W.wind||0,0,2.6),s=this.set.bind(this);this.t+=dt*(1+.35*v);
     if((this.lk=(this.lk||0)-dt)<=0){this.lk=1;let tr=0;for(const o of w.near(x,z)||[]){const T=TYPES[o.t];if(!T||o._gone||!T.tree||T.herb)continue;const d=Math.hypot(o.x-x,o.z-z);if(d<26)tr+=1-d/30}let h=0;for(let i=0;i<6;i++){const a=i*1.047;h+=w.outer(x+Math.sin(a)*45,z+Math.cos(a)*45)/6}const al=y-w.outer(x,z);this.wood=clamp(Math.max(tr*.16,sstep(.42,.62,woodAt(x,z))*.8),0,1)*clamp(1-(al-14)/30,0,1);this.open=al>14?1:sstep(-1,13,y-1.7-h)}
     const V=(.045+.20*Math.pow(v,1.05))*(1+.25*this.open),g=this.gust(0),gl=this.gust(3.1),gr=this.gust(7.7),gf=this.gust(-9.3,.7),bare=w.M.theme===2?.6:1;
-    s(this.lid.frequency,ride?lerp(2600,700,ins):ins>0?lerp(8000,tun?260:700,ins):15000,.4);s(this.bus.gain,ride?.6:1,.5);
+    s(this.lid.frequency,ride?lerp(2600,700,ins):ins>0?lerp(8000,tun?260:700,ins):15000,.4);s(this.bus.gain,ride?.75:1.25,.5);
     s(this.deep.g.gain,V*(.75+1.15*g)*(1+.5*sstep(1,2.2,v)),1.1);s(this.low.g.gain,V*(.30+.75*g),.9);
     s(this.left.g.gain,V*(.10+.80*gl),.8);s(this.left.b.frequency,900+2600*gl,.9);s(this.right.g.gain,V*(.10+.80*gr),.8);s(this.right.b.frequency,900+2600*gr,.9);
     s(this.far.g.gain,V*(.15+.45*gf),1.5);if(this.far.P)s(this.far.P.pan,Math.sin(this.t*.035)*.6,2);
