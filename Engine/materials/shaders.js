@@ -177,7 +177,7 @@ vec3 shade(vec3 a,vec3 n,vec3 V,float ro,float me,float trans,float cav,vec3 P){
   // neighbouring points share their shadow where they lie on the same surface: half of the grain goes
   if(qual>.5){float dq=length(eye-P),kq=(1.-smoothstep(.02,.06,fwidth(dq)/max(dq,.5)))*(1.-smoothstep(.15,.4,fwidth(nl0)));vec2 od=.5-mod(floor(gl_FragCoord.xy),2.);float h1=sh+od.x*dFdx(sh);h1+=od.y*dFdy(h1);sh=mix(sh,h1,kq);}
 
-  float cl=1.;if(cO.w>0.){vec2 u=(P.xz-sunD.xz/cO.z*P.y)/8000.+cO.xy,e=abs(u-.5);float r=textureLod(cW,u,2.3).r,m=max(e.x,e.y);if(m>.42)r=mix(r,textureLod(cW,vec2(.5),9.).r,smoothstep(.42,.5,m));cl=1.-.75*cO.w*(1.-r);}sh*=cl*min(gS_,mS_);float td_=dayIn(P);sh*=smoothstep(.02,.12,td_);float sv,am;if(qual<.5){sv=skyVis(P,n);am=mix(.36,1.,sv)*cav;}else{vec2 op_=openAt(P,n);{vec2 od=.5-mod(floor(gl_FragCoord.xy),2.),h1=op_+od.x*dFdx(op_);h1+=od.y*dFdy(h1);op_=mix(op_,clamp(h1,0.,1.),1.-smoothstep(.02,.06,fwidth(length(eye-P))/max(length(eye-P),.5)));}
+  float cl=1.;if(cO.w>0.){vec2 u=(P.xz-sunD.xz/cO.z*P.y)/8000.+cO.xy,e=abs(u-.5);float r=textureLod(cW,u,1.1).r,m=max(e.x,e.y);if(m>.42)r=mix(r,textureLod(cW,vec2(.5),9.).r,smoothstep(.42,.5,m));cl=1.-.75*cO.w*(1.-r);}sh*=cl*min(gS_,mS_);float td_=dayIn(P);sh*=smoothstep(.02,.12,td_);float sv,am;if(qual<.5){sv=skyVis(P,n);am=mix(.36,1.,sv)*cav;}else{vec2 op_=openAt(P,n);{vec2 od=.5-mod(floor(gl_FragCoord.xy),2.),h1=op_+od.x*dFdx(op_);h1+=od.y*dFdy(h1);op_=mix(op_,clamp(h1,0.,1.),1.-smoothstep(.02,.06,fwidth(length(eye-P))/max(length(eye-P),.5)));}
     // deep in large halls and bunkers it gets darker than near an opening, but not where lamps burn. A little more light in the middle of the picture and on what you hold
     sv=op_.x;float lo=max(mix(.15,.36,smoothstep(0.,.30,op_.y)),.17+.06*(1.-smoothstep(.12,.55,length(gl_FragCoord.xy*vc-.5))));if(dot(eye-P,eye-P)<2.)lo=max(lo,.30);if(sv<.6){float q=0.;for(int i=0;i<nL;i++){float r=length(LP[i].xyz-P)/LP[i].w;if(r<1.)q+=(1.-r)*2.2;}lo=mix(lo,.36,min(q,1.));}am=mix(lo,1.,sv)*cav;}am*=bk_;vec3 iq_=inIc*(.82+.26*n.y)*(1.+inIl.y*smoothstep(26.,50.,length(eye-P)));if(td_<.999)am=mix(cav*bk_,am,td_);
   vec3 F0=mix(vec3(.04),a,me),dif=a*(1.-me);float fw_=max(dot(-V,sunD),0.);vec3 hem=shE(n);hem=mix(hem,hem*vec3(1.06,.98,.88),1.-sv);if(td_<.999)hem=mix(iq_,hem,td_);
@@ -397,7 +397,7 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
     if(e<${LIM}.&&texelFetch(kT,ivec2(floor(wp.xz/${TS}.))+${TKH},0).r>.5)discard;}
   vec3 n=normalize(wn),V=normalize(eye-wp);float dd=length(eye-wp);FL=dd>2600.;surfaceMid=smoothstep(35.,80.,dd);surfaceFade=smoothstep(100.,180.,dd);
   vec2 pw=wp.xz,gx=dFdx(pw),gy=dFdy(pw);FP=max(length(gx),length(gy));nzP=FP;vec3 qx=dFdx(wp),qy=dFdy(wp);vec2 j=(nz4(pw,1.4).rg-.5)*1.12;
-  vec4 P=texture(pT,(pw+j*1.7+${HALF+1}.)/${SZ+2}.);if(max(abs(pw.x),abs(pw.y))>${HALF}.)P=vec4(0);P=smoothstep(.25,.75,max(P,co));float nat=clamp(1.-dot(P,vec4(1)),0.,1.);
+  vec4 P=texture(pT,(pw+j*1.7+${HALF+1}.)/${SZ+2}.);if(max(abs(pw.x),abs(pw.y))>${HALF}.)P=vec4(0);P=smoothstep(.25,.75,max(P,co));P.xy*=1.-vec2(.62,.55)*trf_.w;/* grass grows over earth and gravel too */float nat=clamp(1.-dot(P,vec4(1)),0.,1.);
   float tn=.5+(nz2(pw+97.,34.)-.5)*.62;tn=smoothstep(.18,.82,tn);vec3 tint=tn<.5?mix(g3[2],g3[0],tn*2.):mix(g3[0],g3[1],tn*2.-1.);
 #ifdef FAR
   float st=0.;
@@ -483,7 +483,7 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
     vec4 g1=textureGrad(mT,tu,tx,ty),g2=textureLod(mT,tu,max(lv,2.9));float cn=smoothstep(-5.,-1.5,lv);vec2 gs=(g1.xy-g2.xy)*5.76*ek*mix(.0,1.,cn);gs=vec2(gs.x*lC.x-gs.y*lC.y,gs.y*lC.x+gs.x*lC.y)*lS;float cc=(g1.z-.5)*2.*smoothstep(.02,.25,ek)*mix(.4,1.,cn);
     m0=normalize(vec3(m0.x/max(m0.y,.2)-gs.x,1.,m0.z/max(m0.y,.2)-gs.y));float wd=0.,fm=0.;
     // a landscape with its own map: its slopes, waters and fields
-    if(lM>.5){vec4 g=textureGrad(mT,(pw+lP.xy)/26000.+.5,gx/26000.,gy/26000.);vec2 s=(g.xy-.502)*3.5417;m0=normalize(mix(n0,normalize(vec3(-s.x,1.,-s.y)),smoothstep(1650.,2100.,length(pw+lP.xy))*.92));cc=0.;wd=g.z;fm=g.w;}
+    if(lM>.5){vec4 g=textureGrad(mT,(pw+lP.xy)/26000.+.5,gx/26000.,gy/26000.);vec2 s=(g.xy-.502)*3.5417;m0=normalize(mix(n0,normalize(vec3(-s.x,1.,-s.y)),smoothstep(1650.,2100.,length(pw+lP.xy))*.92));cc=0.;wd=g.z;fm=lF[0].x<0.?0.:g.w;}
     float w1=sf(pw,520.,px),w2=sf(pw.yx+210.,133.,px),w3=sf(pw+90.,31.,px),up=smoothstep(.55,.85,m0.y);
     // rock, its picture bent a little so that it does not look laid out in rows
     float st0=m0.y*.6+n0.y*.4+((w2-.5)*.16+(w3-.5)*.12)*mix(.4,1.,mw)+lM*mix(.13,.15,smoothstep(lA.y+160.,lA.y-60.,h)),gr=smoothstep(.60,.76,st0),hi=h+((w1-.5)*340.+(w2-.5)*170.)*mw;vec3 R=vec3(0),bu=vec3(0);float rw=.5,gy_=0.;
@@ -640,7 +640,7 @@ void main(){int f_=int(im.x+.5);vec3 X,Y,Z;float t_=floor(im.y+mix(.485,.515,ign
   if(fG>0.&&fG*smoothstep(600.,2000.,dd)*smoothstep(-.03,.03,-V.y)*(1.-exp(-dd*fK*1.1))>fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453))discard;
   if(ti.a>0.)A=mix(A,dot(A,vec3(.32,.56,.12))*ti.rgb*3.,ti.a*fo);A*=.86+.28*fract(co.x*5.7);A*=mix(vec3(1),co.w<.5?mix(vec3(1),vec3(.84,.78,.66),nat_)*vec3(.84,.78,.74):vec3(.86),fo);if(wet>0.)A*=mix(1.,.74,wet);// as on the trees close by
   if(snowy>0.)A=mix(A,vec3(.80,.85,.90),snowy*mix(.13,mix(.40,.26,smoothstep(260.,1100.,dd))*min(1.6,1.+.8*snA)*smoothstep(.40-.12*snA,.62-.12*snA,vn(vec2((wq.x+wq.z)*.9,wq.y*1.7))*.5+n.y*.34+.12*co.x+.1),fo));
-  gS_=.92;{vec3 g=A/max(max(A.r,A.g),max(A.b,1e-4));tt_=mix(vec3(1.),g*1.22,.85);}vec3 c=shade(A,n,V,.86,0.,1.02*co.w*fo*mix(oc*oc,1.,.12),oc*mix(.80,1.,smoothstep(0.,.4,co.y)),wq);c=fogIt(c,V,dd);o=edge<.5?vec4(c,mk_(aS_,.04)):vec4(c,1)*al;}
+  gS_=mix(.34,.96,smoothstep(.10,.78,co.y));/* in a wood every tree stands in the shade of its neighbours, only its upper part is in the sun */{vec3 g=A/max(max(A.r,A.g),max(A.b,1e-4));tt_=mix(vec3(1.),g*1.22,.85);}vec3 c=shade(A,n,V,.86,0.,1.02*co.w*fo*mix(oc*oc,1.,.12),oc*mix(.46,1.,smoothstep(0.,.72,co.y)),wq);c=fogIt(c,V,dd);o=edge<.5?vec4(c,mk_(aS_,.04)):vec4(c,1)*al;}
 #elif defined(BERM)
 // what a wheel or track has pushed up beside it. bC.w 1: loose snow, lumpy, with soft light through it; 2: wet mud, also on the bottom of the groove; 3: sand
 uniform vec4 bC;
@@ -1041,7 +1041,7 @@ void pic(){vec2 u=q*.5+.5;
  vec3 nc=vec3(0);vec2 nm=vec2(0);if(md==4){vec2 z=vec2(textureSize(S,0));float as=z.x/z.y,R=min(1.16,as*1.42),cx=clamp(as-1.12,0.,.72),s=length(vec2(max(abs(q.x*as)-cx,-cx),q.y-(1.-df.w)*2.7))/R;s=min(s,length(vec2(abs(q.x*as)-cx,q.y-(1.-df.w)*2.7))/R);
   float x=(dot(c,vec3(.40,.48,.12))+dot(texture(B,u).rgb,vec3(.40,.48,.12))*bl*1.5)*gn,y=pow(1.-exp(-x*1.1),.85);y+=.10*y*max(0.,1.-y*2.6);vec2 g=floor(gl_FragCoord.xy*min(1.,820./z.y));float h=fract(sin(dot(g+fract(time*7.)*83.,vec2(12.9898,78.233)))*43758.5),j=fract(sin(dot(floor(g*.5)+fract(time*5.)*47.,vec2(39.346,11.135)))*24634.6);y+=((h-.5)*.10+(j-.5)*.07)*(1.15-y)+(h>.9992?.35:0.);y=max(y,0.)*(1.-.34*s*s*s);
   nc=tv.x>.5?warm(u,c)*(1.-.30*s*s*s):vec3(.10,.94,.30)*y+vec3(.62,.32,.44)*smoothstep(.70,1.05,y)+vec3(0.,.020,.007);nm=vec2(1.-smoothstep(.93,1.,s),1.-smoothstep(1.17,1.20,s));if(df.w>=1.){o=vec4(nc*nm.x,y*nm.x);return;}}
- if(md==2){float x=dot(c,vec3(.35,.5,.15))*gn;float y=1.-exp(-x);y=pow(y,.82);y+=.10*y*max(0.,1.-y*2.6);float g=fract(sin(dot(floor(gl_FragCoord.xy*.7)+fract(time*7.)*83.,vec2(12.9898,78.233)))*43758.5);y=y*(.94+.06*sin(gl_FragCoord.y*1.9))+(g-.5)*.10*(1.1-y);c=vec3(.05,.98,.24)*y+vec3(.55,.5,.45)*smoothstep(.82,1.1,y);o=vec4(c*(1.-.22*dot(q,q)),y);return;}c*=ex*(cZ.w>2.5?auto_():1.)*(ae>.5?exp2(texelFetch(EX,ivec2(0),0).r):1.);c=graded(c);if(md==1)c=mix(c,c*c*(3.-2.*c),.22);
+ if(md==2){float x=dot(c,vec3(.35,.5,.15))*gn;float y=1.-exp(-x);y=pow(y,.82);y+=.10*y*max(0.,1.-y*2.6);float g=fract(sin(dot(floor(gl_FragCoord.xy*.7)+fract(time*7.)*83.,vec2(12.9898,78.233)))*43758.5);y=y*(.94+.06*sin(gl_FragCoord.y*1.9))+(g-.5)*.10*(1.1-y);c=vec3(.05,.98,.24)*y+vec3(.55,.5,.45)*smoothstep(.82,1.1,y);o=vec4(c*(1.-.22*dot(q,q)),y);return;}if(md==1&&!(dot(c,c)<1e8))c=vec3(.03);c*=ex*(cZ.w>2.5?auto_():1.)*(ae>.5?exp2(texelFetch(EX,ivec2(0),0).r):1.);if(md==1)c=min(c,vec3(.80));c=graded(c);if(md==1)c=mix(c,c*c*(3.-2.*c),.22);
  // what happens to you (Play.sitNow). sa: colour, contrast, darker edges, paleness; st: tint
  else{float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,sa.x);c=max((c-.42)*sa.y+.42,0.)*st;c=mix(c,vec3(.98,.955,.92),sa.w);c*=1.-sa.z*smoothstep(.25,1.9,dot(q,q));}{float v=1.+vg*dot(q,q)*.092;c*=1./(v*v);}c+=(fract(sin(dot(gl_FragCoord.xy+fract(time)*61.,vec2(12.9898,78.233)))*43758.5)-.5)*.012*gra;
  if(md==4)c=mix(c*(1.-nm.y),nc,nm.x);if(bg.a>0.&&texture(D,u).r>.99999)c=bg.rgb;o=vec4(c,dot(c,vec3(.3,.59,.11)));}

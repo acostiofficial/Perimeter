@@ -1,0 +1,9 @@
+"use strict";
+// GLOW AND DARK CORNERS, as you like them, in every mission. Graphics: two sliders, 100 % is the look as it is made. Glow: light that spreads round the sun, lamps, fire and bright edges. Vignette: how dark the corners become
+const LOOKK={L:{glow:[0,300],vig:[0,300]},get(k){if(!this.o)this.o={...LS.get('lookk')};const v=+this.o[k];return Number.isFinite(v)?clamp(v,...this.L[k]):100},set(k,v){this.get(k);this.o[k]=v;LS.set('lookk',this.o)}};
+{const R=Renderer.prototype,{natK}=R,A=App.prototype,{gfxRows}=A;
+  R.natK=function(S){const n=natK.call(this,S),g=LOOKK.get('glow')/100,v=LOOKK.get('vig')/100;n.bl*=g>1?1+(g-1)*1.35:g;/* much glow: also things that are less bright begin to shine */if(g>1&&n.th)n.th=n.th.map(t=>t*lerp(1,.45,(g-1)/2));n.vg*=v>1?1+(v-1)*1.6:v;return n};
+  A.gfxRows=function(d){const o=gfxRows.call(this,d),one=(n,k)=>{const t=el('span',{cls:'lv',textContent:LOOKK.get(k)+' %'});return el('div',{cls:'gcr'},el('span',{textContent:n}),el('div',{cls:'gcc'},el('label',{cls:'rg'},el('input',{type:'range',min:LOOKK.L[k][0],max:LOOKK.L[k][1],step:5,value:LOOKK.get(k),'aria-label':n+' in percent',on:{input:e=>{const x=+e.target.value;LOOKK.set(k,x);t.textContent=x+' %';this.busy=2;this.pf=null}}}),t)))};
+    const at=o.findIndex(e=>e.textContent?.startsWith('Shadows'));o.splice(at<0?o.length:at,0,one('Glow','glow'),one('Vignette','vig'));return o}}
+// Mission, Terrain: farm fields, or nature in their place (map/fields.js)
+{const A=App.prototype,{grassRow}=A;A.grassRow=function(){const M=this.M;return[...grassRow.call(this),el('h3',{textContent:'Farm fields'}),segs(['Nature everywhere','Fields of grain'],M.farm?1:0,i=>{if(i)M.farm=1;else delete M.farm;this.w.grow();this.w.ver++;this.w.tfv=(this.w.tfv||0)+1;this.busy=2;this.save();this.sheet?.()}),el('p',{textContent:'Nature everywhere: woods, bushes and grass also grow where fields would lie. Only in the Carpathians.'})]}}

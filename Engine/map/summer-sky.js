@@ -13,8 +13,8 @@
     const h=at(.03);E.fogC=E.fogC.map((v,q)=>lerp(v,h[q]*.72,.55*k));E.zen=at(1).map((v,q)=>lerp(E.zen[q],v,k));if(E.fogS)E.fogS=Float32Array.from(E.fogS,(v,i)=>v*lerp(1,[.82,.98,1.24][i%3],k));
     // clear air: the hills stay green for a long way
     E.fogD*=lerp(1,.62,k);if(E.vh)E.vh*=lerp(1,.6,k);
-    if(E.cl&&!cloudProfileClean(M.cloudProfile))E.cl={...E.cl,cov:lerp(E.cl.cov,Math.min(E.cl.cov,.35),k),den:lerp(E.cl.den,33,k),puff:1,ci:E.cl.ci*lerp(1,.55,k),mac:E.cl.mac*lerp(1,.4,k)};
+    if(E.cl&&!cloudProfileClean(M.cloudProfile))E.cl={...E.cl,cov:lerp(E.cl.cov,Math.min(E.cl.cov,.43),k),den:lerp(E.cl.den,33,k),puff:1,ci:E.cl.ci*lerp(1,.55,k),mac:E.cl.mac*lerp(1,.4,k)};
     return E};
   // the picture: whites are white, greens are green, no brown over everything
-  const S={te:-.32,ti:0,ol:0,sa:1.02,co:1.06,hi:[1.01,1,1],es:-.11,em:.20,eh:.42,gn:.40,gh:.26,lf:-.6};
+  const S={te:-.10,ti:0,ol:0,sa:1.11,co:1.15,hi:[1.03,1.005,.97],es:-.30,em:.17,eh:.46,gn:.40,gh:.26,lf:-.6};
   gradeOfSky=function(M,W,E){const g=gs(M,W,E),k=much(M,E,W)*(E.gold>.3?0:1);return k>0?gradeMix(g,{...g,...S},k):g}}

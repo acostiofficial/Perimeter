@@ -10,7 +10,7 @@ const CARP={side:26000,n:1024,h:null,on:false,W:null,F:null,A:null,
   // height of the ground. The middle is the ground every landscape has
   height(x,z){const r=Math.hypot(x,z);if(r<1000)return rollH(x,z);const y=this.get(this.h,x,z)*(1-sstep(11700,12900,r)),k=sstep(1000,1700,r);return k<1?lerp(rollH(x,z),y,k):y},
   // how thick the forest stands, in the numbers of woodAt; v: what would grow here without this map
-  wood(x,z,v){const r=Math.hypot(x,z);return r<1000?v:lerp(v,.36+this.get(this.F,x,z)/255*.32+(v-.5)*.10,sstep(1000,1700,r))},
+  wood(x,z,v){const r=Math.hypot(x,z);return r<1000?v:lerp(v,.36+this.get(this.F,x,z)/255*.32+(v-.5)*.10+(this.farm?0:.21*sstep(.44,.64,lnoise(x/210+9.3,z/210+3.1)*.6+lnoise(x/75+2.2,z/75+17.4)*.4)),sstep(1000,1700,r))},
   // no tree stands in water, and hardly one in a field
   bare(x,z){if(!this.on||x*x+z*z<2.5e6)return false;return this.get(this.W,x,z)>113||this.get(this.A,x,z)>110&&hash(x*.37,z*.53)>.04},
   // fetched only when a mission has this landscape, one picture after the other

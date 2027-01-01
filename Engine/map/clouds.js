@@ -12,8 +12,8 @@ const CLM=500,CLTUFT=5.2,CLICE=8.2;
 const CLQ=[[4,44,1.5],[3.4,64,1.15],[2.8,84,1]];
 // Cloud ray-march budget is separate from texture and terrain quality.
 const cloudQualityClean=v=>v===1||v===2?v:0;
-function cloudBudget(q,mode,touch){const k=CLQ[q]||CLQ[1];return mode===2?{width:900,steps:k[1],step:k[2],fast:0,scale:k[0]}:
- {width:touch?340:mode===1?520:640,steps:Math.round(k[1]*(mode===1?.70:.86)),step:k[2]*(mode===1?1.22:1.1),fast:1,scale:k[0]+(mode===1?.5:.2)}}
+function cloudBudget(q,mode,touch){const k=CLQ[q]||CLQ[1];return mode===2?{width:1280,steps:Math.round(k[1]*1.25),step:k[2]*.85,fast:0,scale:k[0]}:
+ {width:touch?360:mode===1?560:q>1?960:800,steps:Math.round(k[1]*(mode===1?.70:1)),step:k[2]*(mode===1?1.22:1),fast:1,scale:k[0]+(mode===1?.5:.2)}}
 const cloudFoot=c=>c.base*CLM,cloudTop=c=>c.top*CLM;
 const FCV=`#version 300 es
 precision highp float;precision highp sampler3D;in vec2 q;layout(location=0)out vec4 o;layout(location=1)out vec4 oD;
@@ -43,13 +43,13 @@ void main(){vec2 k=(q+of)*tn;vec3 dv=X*k.x+Y*k.y-Z,d=normalize(dv);float ld=leng
   float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+jit),bh=1./(A.w-A.z),t=t0;int idle=0;bool in_=false;int n=int(Q0.x);t+=ig*(.03+.016*t0)*Q0.y*2.;
   for(int i=0;i<n;i++){if(Tn<.012||t>t1)break;float st=(.026+.0165*t)*Q0.y;vec3 p=d*t;float h=(y0+p.y+t*t*(1.-d.y*d.y)/(2.*R)-A.z)*bh;p.y=h*(A.w-A.z);p.xz+=eye.xz*${(1/CLM).toFixed(6)}+W0;
    if(!in_){if(dn(p,h,false)>0.){in_=true;idle=0;t=max(t0,t-st*1.8);}else t+=st*2.2;continue;}
-   float s=dn(p,h,t<26.);{float m=over(p.xz-W0);s=max(0.,s-(1.-m)*.9)*m;}
+   float s=dn(p,h,t<44.);{float m=over(p.xz-W0);s=max(0.,s-(1.-m)*.9)*m;}
    // close by, the edges are frayed much finer
-   if(s>.002&&t<7.){vec3 u=p*9.7+vec3(F.z*5.);float w=textureLod(N,u,0.).b*.65+textureLod(N,u.yzx*2.7,0.).g*.35;s=max(0.,s-(1.-w)*.55*(1.-sat(s*1.1))*(1.-t/7.));}
+   if(s>.002&&t<15.){vec3 u=p*9.7+vec3(F.z*5.);float w=textureLod(N,u,0.).b*.65+textureLod(N,u.yzx*2.7,0.).g*.35;s=max(0.,s-(1.-w)*.60*(1.-sat(s*1.1))*(1.-t/15.));}
    if(s>.002){idle=0;float tau=0.,l=.05,e=0.;for(int j=0;j<4;j++){if(Q0.z>.5&&j==3&&t>12.)break;vec3 b=p+sunD*(e+l*.5);float hh=h+sunD.y*(e+l*.5)*bh;if(hh>1.)break;tau+=dn(b,hh,j<1&&t<14.)*l;e+=l;l*=2.3;}tau*=A.y;
     float a=1.,b=1.,g=1.,li=0.;for(int j=0;j<3;j++){float ph=mix(hg(c,.78*g)*.32,hg(c,-.22*g),.62)+.10;li+=b*exp(-tau*a)*ph;a*=.32;b*=.52;g*=.45;}
     float pw=mix(1.,1.-exp(-(tau+s*A.y*.12)*2.2),.42*sat(.6-c*.6));float up=sat(h*1.15);vec3 am=mix(lo,hi,up*up*.75+.25*up)*(1.-.42*sat(s*1.4)*(1.-up));
-    vec3 src=S*li*pw*1.62+am;if(gP[0].z>0.)for(int j=0;j<2;j++){vec2 e=p.xz-W0-gP[j].xy;src+=vec3(1.,.55,.24)*gP[j].z*exp(-dot(e,e)*gP[j].w)*(1.-up*.85);}float x=s*A.y,tr=exp(-x*st),v=Tn*(1.-tr);L0+=v*src;w1+=v*t;w2+=v;Tn*=tr;}
+    vec3 src=S*(li*pw*1.62+.16*exp(-tau*.10)*up)+am*(1.+.18*up);if(gP[0].z>0.)for(int j=0;j<2;j++){vec2 e=p.xz-W0-gP[j].xy;src+=vec3(1.,.55,.24)*gP[j].z*exp(-dot(e,e)*gP[j].w)*(1.-up*.85);}float x=s*A.y,tr=exp(-x*st),v=Tn*(1.-tr);L0+=v*src;w1+=v*t;w2+=v;Tn*=tr;}
    else if(++idle>4)in_=false;
    t+=st;}
   // what is far sinks into the haze, less so when you look down on it from the clear air above
@@ -86,11 +86,11 @@ class CloudLayer{
     const M=R.main,b=this.buf(),V=R.V,P=R.P,U=(p,n)=>{const u=p.u;gl.useProgram(p.p);gl.uniform3f(u.X,V[0],V[4],V[8]);gl.uniform3f(u.Y,V[1],V[5],V[9]);gl.uniform3f(u.Z,V[2],V[6],V[10]);gl.uniform2f(u.tn,1/P[0],1/P[5]);gl.uniform2f(u.of,P[8],P[9]);if(u.eye)gl.uniform3fv(u.eye,S.eye);if(u.nf)gl.uniform2f(u.nf,R.near,R.far);n.forEach(([k,g,t],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(g,t);gl.uniform1i(u[k],i)});return u},T2=gl.TEXTURE_2D,[tc,td,h0,h1]=b.t,K=cloudBudget(R.qi,this.mode,R.touch),sky=R.sky;
     if(!M.fc){M.fc=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,M.fc);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,M.t,0)}
     gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthMask(false);gl.bindVertexArray(R.eV);gl.bindFramebuffer(gl.FRAMEBUFFER,b.f[0]);gl.viewport(0,0,b.w,b.h);this.f=(this.f+1)%64;
-    let u=U(this.pV,[['N',gl.TEXTURE_3D,sky.n3],['C',T2,sky.cov],['D',T2,M.d]]);for(const n of['sunD','sunC','skyC','gndC','fogC','zen'])gl.uniform3fv(u[n],E[n]);gl.uniform4f(u.A,c.cov,c.den,c.base,c.top);gl.uniform4f(u.B,c.puff,c.ci,c.mac,c.dark);gl.uniform4f(u.F,E.wnd[0],E.wnd[1],sky.clock*.00042,.6+.4*c.air);gl.uniform2f(u.W0,...sky.off);gl.uniform2f(u.px,1/R.W,1/R.H);gl.uniform4f(u.Q0,R.touch?Math.min(44,K.steps):K.steps,K.step*(R.touch?1.4:1),K.fast,b.s*.33);gl.uniform1f(u.nk,E.night?.5:1);gl.uniform1f(u.jit,(this.f*.6180339)%1);gl.uniform1f(u.fK,(S.fogD??E.fogD)*thinAir(S));gl.uniform1f(u.up_,E.hiK||0);{const k=sstep(260,1500,S.eye[1]),r=Math.max((E.land?.T.back||0)*1.14,12600)/CLM;gl.uniform2f(u.lR,lerp(170,r*.985,k*k),r*.16)}gl.uniform4fv(u.gP,S.glow?S.glow.p:ZERO8);gl.drawArrays(gl.TRIANGLES,0,3);
+    let u=U(this.pV,[['N',gl.TEXTURE_3D,sky.n3],['C',T2,sky.cov],['D',T2,M.d]]);for(const n of['sunD','sunC','skyC','gndC','fogC','zen'])gl.uniform3fv(u[n],E[n]);R.pressU(u,3,sky.off,c);gl.uniform4f(u.A,c.cov,c.den,c.base,c.top);gl.uniform4f(u.B,c.puff,c.ci,c.mac,c.dark);gl.uniform4f(u.F,E.wnd[0],E.wnd[1],sky.clock*.00042,.6+.4*c.air);gl.uniform2f(u.W0,...sky.off);gl.uniform2f(u.px,1/R.W,1/R.H);gl.uniform4f(u.Q0,R.touch?Math.min(44,K.steps):K.steps,K.step*(R.touch?1.4:1),K.fast,b.s*.33);gl.uniform1f(u.nk,E.night?.5:1);gl.uniform1f(u.jit,(this.f*.6180339)%1);gl.uniform1f(u.fK,(S.fogD??E.fogD)*thinAir(S));gl.uniform1f(u.up_,E.hiK||0);{const k=sstep(260,1500,S.eye[1]),r=Math.max((E.land?.T.back||0)*1.14,12600)/CLM;gl.uniform2f(u.lR,lerp(170,r*.985,k*k),r*.16)}gl.uniform4fv(u.gP,S.glow?S.glow.p:ZERO8);gl.drawArrays(gl.TRIANGLES,0,3);
     // the pictures before count for less right after a change of place or weather
     const i=b.i^1,now=performance.now(),signature=[c.cov,c.den,c.base,c.top,c.puff,c.ci,c.mac,c.dark,K.fast].join(','),fresh=!b.old||now-b.at>900||b.c!==signature&&!c.soft||Math.hypot(...S.eye.map((v,j)=>v-(b.eye?.[j]??v)))>90||Math.abs(P[5]-(b.fov??P[5]))>.08;b.i=i;b.at=now;b.c=signature;b.eye=Array.from(S.eye);b.fov=P[5];b.n=fresh?0:Math.min(b.n+1,14);gl.bindFramebuffer(gl.FRAMEBUFFER,b.f[1+i]);u=U(this.pT,[['S',T2,tc],['G',T2,td],['H',T2,i?h0:h1]]);if(b.old)gl.uniformMatrix4fv(u.PV,false,b.old);gl.uniform2f(u.px,1/b.w,1/b.h);gl.uniform1f(u.k0,fresh?1:Math.max(1/(b.n+1),.085));gl.drawArrays(gl.TRIANGLES,0,3);b.old=R.VP.slice();
     gl.bindFramebuffer(gl.FRAMEBUFFER,M.fc);gl.viewport(0,0,R.W,R.H);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);u=U(this.pO,[['S',T2,i?h1:h0],['G',T2,td],['D',T2,M.d]]);gl.uniform2f(u.px,1/b.w,1/b.h);gl.uniform1f(u.fast,K.fast);gl.uniform1f(u.al,this.vis*al);gl.uniform1f(u.fl,S.flash||0);gl.uniform3fv(u.bD,S.boltD||[0,1,0]);gl.drawArrays(gl.TRIANGLES,0,3);
-    for(const j of[1,2]){gl.activeTexture(gl.TEXTURE0+j);gl.bindTexture(T2,null)}gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,M.f);gl.enable(gl.DEPTH_TEST)}
+    for(const j of[1,2,3]){gl.activeTexture(gl.TEXTURE0+j);gl.bindTexture(T2,null)}gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,M.f);gl.enable(gl.DEPTH_TEST)}
 }
 // high up the air is thinner: you see farther and the land below is clearer
 const thinAir=S=>lerp(1,.40,sstep(220,2400,S.eye?.[1]||0));
