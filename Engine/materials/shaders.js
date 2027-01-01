@@ -745,7 +745,17 @@ float lcross(vec2 q,float w){vec2 a=abs(q);float t=.016+w*.5,p=.050+w*.5,l=max((
 // COATED GLASS: dark blue, clear, and on it the soft curved lights that the lenses inside throw back: a bright crescent on one side, a wide pale one on the other, both with one clean and one melting edge. They slide against each
 // other when the weapon moves. What stands behind you is only a breath of light and dark in it, never a picture
 float bow_(vec2 e,vec2 o,float R,float w,float b){float l=length(e-o);return smoothstep(R-w,R+w,l)*exp(-max(l-R,0.)*b);}
-vec3 lens_(vec3 c0,vec3 V,vec3 on_,vec3 wn_,float px){bool oc=on_.z<0.;vec2 e=on_.xy/max(abs(on_.z),.3)/.26;float r=length(e),w=clamp(px/.017,.006,.5);vec3 n=normalize(wn_),ax=lwG[2]*(oc?-1.:1.),r1=reflect(-V,n);
+// germanium, the glass of thermal scopes: no light goes through it, its thin film shimmers from green over gold to violet and turns with every move; in it the dark ring of the sensor and the arcs of the inner lenses
+float thl_=0.;
+vec3 germ_(vec3 V,vec3 on_,vec3 wn_,float px){vec2 e=on_.xy/max(abs(on_.z),.3)/.26;float r=length(e),w=clamp(px/.017,.006,.5);vec3 n=normalize(wn_),ax=lwG[2],r1=reflect(-V,n);vec3 v=vec3(dot(V,lwG[0]),dot(V,lwG[1]),dot(V,ax));vec2 t=clamp(v.xy/max(v.z,.25),-1.2,1.2);
+ vec3 sk=zen*.45+fogC*.40+skyC*.15;float li=dot(sk,vec3(.25,.55,.20)),ph=.46*r*r+.30*dot(e,vec2(-.35,.85))+.34*(1.-clamp(dot(n,V),0.,1.))+.22*t.x+.16*t.y;
+ vec3 film=.5+.5*cos(6.2832*(vec3(.04,.36,.66)+ph));film=mix(film,vec3(.38,.86,.74),.28);float g=smoothstep(-.9,.9,e.y+.35*e.x);
+ vec3 o=li*vec3(.016,.020,.028)+li*film*(.12+.50*g)*(.55+.45*smoothstep(.1,.85,r))+lworld(r1,3.6)*film*.16;
+ float q=length(e-vec2(-.10,-.06)-t*.32);o*=1.-.70*(1.-smoothstep(.40,.45+w,q));o+=li*film*.22*exp(-(q-.47)*(q-.47)*900.);
+ o+=li*(film*.34*bow_(e,vec2(.44,-.20)+t*.30,1.03,.016+w,3.)+mix(film,vec3(.8),.4)*.20*bow_(e,vec2(-.58,.52)-t*.20,1.12,.02+w,2.2));
+ {vec2 p=(e-vec2(.30,.46)-t*.16)*mat2(.9,.43,-.43,.9)/vec2(.19,.08);o+=li*vec3(.9,1.,.96)*.42*exp(-dot(p,p)*1.3);}
+ return o*(1.-.75*smoothstep(.80,1.03,r));}
+vec3 lens_(vec3 c0,vec3 V,vec3 on_,vec3 wn_,float px){if(thl_>.5)return germ_(V,on_,wn_,px)+c0*.05;bool oc=on_.z<0.;vec2 e=on_.xy/max(abs(on_.z),.3)/.26;float r=length(e),w=clamp(px/.017,.006,.5);vec3 n=normalize(wn_),ax=lwG[2]*(oc?-1.:1.),r1=reflect(-V,n);
  float fr=pow(1.-clamp(dot(n,V),0.,1.),4.);vec3 v=vec3(dot(V,lwG[0]),dot(V,lwG[1]),dot(V,ax));vec2 t=clamp(v.xy/max(v.z,.25),-1.2,1.2);
  // how bright the sky over you is: all lights in the glass come from it
  vec3 sk=zen*.45+fogC*.40+skyC*.15;float li=dot(sk,vec3(.25,.55,.20));
@@ -899,7 +909,7 @@ void main(){int id=int(co.a*255.+.5)-1;bool ins=id>=64&&id<128,raw=id>=128;id&=i
   if(wet>0.&&wn.y>-.3&&!ins){float w=wetAt(veh||!fix?op.xz+op.y*.7:wp.xz+wp.y*.7,A.a)*skyVis(wp,n)*mix(.55,1.,smoothstep(-.1,.6,Nf.y));bool po_=id>0&&id<4||id>5&&id<11||id==17||id==23;if(po_){a*=mix(1.,id==9||id==10||id==23?.70:.62,smoothstep(0.,.6,w));ro=mix(ro,min(ro,id==17?.26:id==2?Nf.y>.97?.22:.40:.52),smoothstep(.25,1.,w));}else ro=mix(ro,id==0?min(ro,.18+.12*smoothstep(.3,.7,A.a)):ro*.6,w*.9);}
   if(hi&&!veh&&ti.a<-.01&&Nf.y>.97&&ro<.36&&id!=4&&id!=13&&(ins||wet>0.))mkS_=.1+.8*clamp((.36-ro)/.36,0.,1.);
   bk_=1.-uv.y;if(cN>0&&ti.a<-.01&&!(ti.a<-.05&&ti.a>-.2)&&Nf.y>.6&&dd<70.)bk_=min(bk_,under(wp));
-  a=mix(a,ti.rgb,max(ti.a,0.));vec3 c=shade(a,n,V,clamp(ro,.07,1.),me,0.,hi?1.-cv:mix(.72,1.,A.a),wp);if(ln_&&wpn&&lwK.w>-.5)c=lens_(c,V,on,wn,nzP);if(!ins&&!wpn)c=pelt(c,wp,Nf.y,V,dd,.7,0.);c=fogIt(c,V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,mkS_));}
+  a=mix(a,ti.rgb,max(ti.a,0.));vec3 c=shade(a,n,V,clamp(ro,.07,1.),me,0.,hi?1.-cv:mix(.72,1.,A.a),wp);if(ln_&&wpn&&lwK.w>-.5){thl_=step(.45,co.b);c=lens_(c,V,on,wn,nzP);}if(!ins&&!wpn)c=pelt(c,wp,Nf.y,V,dd,.7,0.);c=fogIt(c,V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,mkS_));}
 #endif`;
 // the strip of a road or railway
 const VSR=`#version 300 es

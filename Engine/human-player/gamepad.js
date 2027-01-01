@@ -34,7 +34,7 @@ const PAD={on:false,b:[],was:[],ax:[0,0,0,0],kind:LS.get('padKind')==='full'?'fu
     if(P.bino){const z=(H(fire)?1:0)-(H(aim)?1:0);if(z){const o=p.bz;p.bz=clamp(o*Math.exp(z*1.5*dt),2,20);if(p.bz!==o)P.zoomFx(z>0,.55)}if(this.hit(13)||this.hit(1))key('KeyB');return}
     if(this.hit(fire))this.fd=I.fire=1;if(this.hit(aim)){if(p.gun==='rc4')P.trigger();else{this.ad=p.zoom=I.aim=1}}
     if(this.hit(0))I.jump=1;if(this.hit(1))key('KeyC');if(this.hit(2)){if(!$('tUse').hidden||P.climb)I.use=1;else P.reload()}if(this.hit(3))P.swap(1);if(!V){if(this.hit(4))P.swap(-1);if(this.hit(5))P.swap(1)}
-    if(!zs&&this.hit(13))key('KeyB');if(this.hit(14))key('KeyG');if(this.hit(15)){if(P.rcSet())P.trigger();else P.swap(-1)}},
+    if(!zs&&this.hit(13))key('KeyB');if(this.hit(14))key('KeyG');if(this.hit(15)){if(zs&&P.hasLaser?.())key('KeyY');else if(P.rcSet())P.trigger();else P.swap(-1)}},
   near(P){const p=P.p,c=Math.cos(p.pitch),d=[Math.sin(p.h)*c,Math.sin(p.pitch),Math.cos(p.h)*c];for(const g of P.guards){if(g.dead)continue;const x=g.x-p.x,y=g.y+1.1-p.y-p.eye,z=g.z-p.z,l=Math.hypot(x,y,z);if(l<2||l>160)continue;const t=x*d[0]+y*d[1]+z*d[2];if(t>0&&Math.sqrt(Math.max(0,l*l-t*t))<Math.max(.9,l*.035))return true}return false},
   // ---- menus: arrows or stick choose, the lower button presses, the right one goes back
   menu(ms){const A=window.perimeter,w=$('wrap'),box=!w.hidden?$('card'):document.getElementById('cover');if(!box){if(A&&!A.play&&this.hit(9))$('play').click();return}

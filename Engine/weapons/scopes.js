@@ -23,7 +23,7 @@ const scopesFor=g=>SCOPES.filter(s=>s.none?SFIRST[g]?.[0]==='iron':s.pip?PIPM[g]
 // what the choice does to a weapon: with a big scope the whole view goes into the glass, with the close combat scope and with iron sights the weapon stays in view
 function sightOn(g,q){const G=GUNS[g],b=G.sb||(G.sb={scope:G.scope,far:G.far,zoom:G.zoom,ads:G.ads}),m=PIPM[g];if(q.s.pip)Object.assign(G,{scope:0,far:0,pip:q.z,zoom:1.25,ads:[0,-(m.b+PIPH),PIPD-m.z]});else if(q.s.none)Object.assign(G,{scope:0,far:0,pip:0,zoom:b.zoom,ads:b.ads});else Object.assign(G,{scope:b.scope,far:b.far,pip:0,zoom:q.z,ads:b.ads})}
 
-function scopeModel(m,gun,s){if(s.pip){combatScope(m,gun);return}const[z,y,b]=SMOUNT[gun],V=gun==='svd',K=0x141517;
+function scopeModel(m,gun,s,warm){if(s.pip){combatScope(m,gun);return}if(warm){thermalScope(m,gun,s);return}const[z,y,b]=SMOUNT[gun],V=gun==='svd',K=0x141517;
   if(s.army){armyScope(m,z,y,b,V?1:0);if(V)svdMount(m,y,.030,.104);return}
   const{L,r,ro}=s,C=s.col??SCOPEC,zt=z+L*.47,yt=y+r*1.10,rb=ro*1.17;rifleScope(m,z,y,L,r,ro,b,C);if(V)svdMount(m,y,z+L*.305-.016,z+L*.615+.016);
   // high knobs with a second row of numbers
@@ -70,7 +70,7 @@ const gunTint=g=>g.gt!==undefined?g.gt||undefined:GCSNIPE[g.gun]&&GCNOW.t||undef
   const quiet=(g,on)=>{const G=GUNS[g],b=G.loud||(G.loud={noise:G.noise,dmg:G.dmg,kick:G.kick,vol:G.vol,sil:G.sil});Object.assign(G,on?{noise:SILZ[g][2],dmg:b.dmg*.95,kick:b.kick*.86,vol:b.vol*.3,sil:1}:b)};for(const g in SILZ)if(SIL[g])quiet(g,1);
   const made=(A,k,f)=>{if(!MADE.has(k)){const p=A.X.gun.part;MADE.set(k,p?p(f):null)}return MADE.get(k)};
   // the pieces you have added to your own weapon
-  P.gunKit=function(g){const o=[],s=ST[g]?.s;if(s&&!s.none&&!(s.pip&&this.R.gpBad))o.push(made(this.app,g+s.id,m=>scopeModel(m,g,s)));if(SILZ[g]&&SIL[g])o.push(made(this.app,g+'_sil',m=>silencer(m,this.app.X.gun[g].mz[1],SILZ[g][0],SILZ[g][1])));return o.filter(Boolean)};
+  P.gunKit=function(g){const o=[],s=ST[g]?.s;if(s&&!s.none&&!(s.pip&&this.R.gpBad)){const th=!!this.scopeWarm?.(g,s),k=made(this.app,g+s.id+(th?'_warm':''),m=>scopeModel(m,g,s,th));/* np: never painted */if(k&&th)k.np=1;o.push(k)}if(SILZ[g]&&SIL[g])o.push(made(this.app,g+'_sil',m=>silencer(m,this.app.X.gun[g].mz[1],SILZ[g][0],SILZ[g][1])));return o.filter(Boolean)};
   P.muzOf=(g,W)=>SILZ[g]&&SIL[g]?[W.mz[0],W.mz[1],SILZ[g][0]+SILL]:W.mz;
   P.camoT=function(g){if(!GCSNIPE[g])return null;const c=SETC[g]??-1;return c<0?GCNOW.t:c?[10+c,10+c,1,0]:null};
   P.scoping=function(){const p=this.p,g=GUNS[p.gun];return!!(!p.ride&&!p.dead&&!this.uav&&!this.bino&&!this.map&&!this.zip&&g&&(g.scope||g.pip)&&(p.zoom||p.z01>.3||this.in.aim&&p.rel>0))};
@@ -98,12 +98,12 @@ const gunTint=g=>g.gt!==undefined?g.gt||undefined:GCSNIPE[g.gun]&&GCNOW.t||undef
   F.fx=function(n,o){if(typeof n==='string'&&(n.startsWith('shot_')||n.startsWith('far_'))){const g=n.slice(n.indexOf('_')+1);if(!o?.at&&(SIL[g]&&LOW[g]||g==='pistol'&&n==='shot_pistol'&&this.p.gun==='pistol')){if(this.sx?.has('sil_'+g))return fx.call(this,'sil_'+g,o);if(LOW[g])return fx.call(this,'shot_pistol',{...o,rate:LOW[g][0],v:LOW[g][1]})}if(g==='svd'&&!this.sx?.has('shot_svd')){const q=this.p,d=o?.at?Math.hypot(o.at[0]-q.x,o.at[2]-q.z):0;return fx.call(this,d>42&&this.sx?.has('far_sniper')?'far_sniper':'shot_sniper',{...o,rate:(o?.rate||1)*1.13,v:(o?.v??1)*.95})}}return fx.call(this,n,o)};
 
   // ---- the picture in the scope
-  const box=$('scope'),mk=(c,h='')=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;return d},ret=mk('ret'),read=mk('rd','<b></b><i><u></u></i>'),far=mk('rf');box.replaceChildren(ret,far,read);
+  const box=$('scope'),mk=(c,h='')=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;return d},ret=mk('ret'),read=mk('rd','<b></b><i><u></u></i>'),far=mk('rf'),dot=mk('ldot');box.replaceChildren(ret,dot,far,read);
   let clipN=0;/* o: your own sizes for this weapon (CROSSK in weapons/gun-setup.js): k the whole cross, w its lines, n its numbers, d its points */const wide=(s,sc,m=1,o={})=>(s.ffp?Math.max(.065,.46*m/sc):.8*m/(o.k||1))*(o.w||1),big=(s,sc,m=1,o={})=>(s.ffp?Math.max(1.15,4.5*m/sc):6)*(o.n||1),css=(s,sc,m,o={})=>`--w:${wide(s,sc,m,o).toFixed(4)}px;--ds:${o.d||1};font-size:${big(s,sc,m,o).toFixed(3)}px`,svg=(s,sc,m=1,o={},id='scclip'+(++clipN))=>`<svg viewBox="-100 -100 200 200" fill="none" stroke-linecap="butt" style="--lit:${s.lit}"><clipPath id="${id}"><circle r="99.6"/></clipPath><g clip-path="url(#${id})"><g transform="scale(${sc})" style="${css(s,sc,m,o)}">${SCROSS[s.cross]}</g></g></svg>`,mil=z=>.21054*z;
   let last='',lz=0,lt='';addEventListener('resize',()=>{show.z=0});
   const show=G=>{const p=G.p,q=ST[p.gun];if(!q)return;const s=q.s,o=q.r||{},sc=(s.ffp?Math.max(mil(q.z),s.army?2.6:2.05):1)*(o.k||1),key=s.id+(q.rk||'');/* far out the cross stays large enough to read; its marks are exact from about 10x on, with the old army scope from 9x */if(last!==key){last=key;lz=0;ret.innerHTML=svg(s,sc,1,o);box.style.setProperty('--lit',s.lit)}
     if(s.ffp&&Math.abs(sc-lz)>1e-4){lz=sc;const g=ret.firstElementChild.lastElementChild.firstElementChild;g.setAttribute('transform',`scale(${sc.toFixed(4)})`);g.style.cssText=css(s,sc,1,o);ret.classList.toggle('far',sc<1.25)}
-    const E=G.w.env,hk=G.oth||(G.nvOn?G.vis:0),/* black hot is a light picture: its cross stays dark */c=(hk&&hk!==2?'scth ':'')+((E.dark||0)>.35||(E.exp||1)>2.4||(G.nvK||0)>.5?'sclit':'');if(c!==lt){lt=c;box.className=c}
+    const E=G.w.env,hk=G.oth||(G.nvOn?G.vis:0),/* black hot is a light picture: its cross stays dark */c=(hk&&hk!==2?'scth ':'')+((E.dark||0)>.35||(E.exp||1)>2.4||(G.nvK||0)>.5?'sclit':'')+(G.laserLit?.()?' sclas':'');if(c!==lt){lt=c;box.className=c}
     const zs=G.scS??1;if(Math.abs(zs-(show.z??0))>.0005){show.z=zs;ret.style.transform=`translate(-50%,-50%) scale(${zs.toFixed(4)})`}
     const b=read.firstElementChild,tx=(q.z<9.95?q.z.toFixed(1):Math.round(q.z))+'x';if(b.textContent!==tx)b.textContent=tx;{const o=G.time-(G.scT??-9)<1.6?1:.55;if(o!==show.o)read.style.opacity=show.o=o}const h=(G.brS??1)<.995,i=b.nextElementSibling;if(h!==show.h){show.h=h;i.style.opacity=h?1:0}if(h)i.firstElementChild.style.transform=`scaleX(${G.brS.toFixed(3)})`;if(!!G.brX!==show.x){show.x=!!G.brX;read.classList.toggle('out',show.x)}
     // measured four times a second

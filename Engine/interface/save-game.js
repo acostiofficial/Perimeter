@@ -16,7 +16,7 @@ const SAVES={next:null,left:0,
   // is it still the same mission
   sig(M){let h=5381;const add=v=>{h=(h*33^v)>>>0};for(const o of M.obj){for(let i=0;i<o.t.length;i++)add(o.t.charCodeAt(i));add(Math.round(o.x*10)|0);add(Math.round(o.z*10)|0)}return M.obj.length+'.'+h},
   noG:new Set(['o','G','sk','gw','N','n','b','b0','src','task','grip','muz','off','name']),noV:new Set(['b','G','D','T','H','src','o0','sk','L','W','legs','name','fly','tow','pts2','parked_','muz','sg','under_','on','lift']),noP:new Set(['ride','tr','safe']),
-  keysG:['time','kills','raised','wrecks','alarm','alarmed','quiet','sent','quietT','camOff','men','nanos','tkN','noLift','dayH','dayA','trC','plT','lw','lwN','lwO'],
+  keysG:['steps','walked','shotsN','hitsN','headN','hurtN','time','kills','raised','wrecks','alarm','alarmed','quiet','sent','quietT','camOff','men','nanos','tkN','noLift','dayH','dayA','trC','plT','lw','lwN','lwO'],
   // why it cannot be saved just now, or nothing
   why(G){const p=G.p,w=G.w;if(G.state!=='run'||p.dead)return'The mission is over';if(G.peace)return'Nothing to save on a free walk';if(p.ride&&(p.ride.lift||p.ride===G.lift))return'You are already on the way out';if(p.ride&&!(p.ride instanceof Ride))return'Get off the train first';if(p.ride?.fall||G.chute)return'Come down first';if(G.uav)return'Leave the drone first';if(G.nest)return'Let go of the machine gun first';if(G.zip||G.climb)return'Get off the cable or the ladder first';
     if(!p.ride&&(p.vy<-3||p.y>w.floor(p.x,p.z,p.y+.55)+1.6))return'Stand on the ground first';if(G.icbm||G.salvo?.r?.length||G.rockets?.length||G.fuse?.length||(w.brF||[]).some(q=>q.t<q.T))return'Wait until the explosions are over';return''},
