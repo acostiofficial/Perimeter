@@ -3,14 +3,14 @@
 // the wind (stormAir in materials/shaders.js: every haze and the sky ask it, so land and sky always fit together), far lightning lights them up from inside, and at night snow makes the
 // whole air brighter, as it really does
 // how much of the view one metre of a rain or snow storm takes. Normal rain: you see about 450 m, a thunderstorm 330 m, extreme rain 190 m, an extreme blizzard 130 m, and in gusts still less
-const stormFog=W=>Math.max(W.rain>0?.026*(1-Math.exp(-Math.pow(W.rain/2,1.3))):0,W.snow>0?.036*(1-Math.exp(-Math.pow(W.snow/2,1.3))):0),warmFog=f=>f*lerp(.06,.40,sstep(.0005,.004,f));
-const NVFOG=.8;
+const stormFog=W=>Math.max(W.rain>0?.026*(1-Math.exp(-Math.pow(W.rain/2,1.3))):0,W.snow>0?.036*(1-Math.exp(-Math.pow(W.snow/2,1.3))):0),warmFog=f=>f*lerp(.60,.42,sstep(.004,.02,f));/* mist stays to be seen in warmth too, only thinner; thick fog lets more of it through */
+const NVFOG=.95;
 // weather that no sun gets through
 const noSunW=W=>!!W&&(W.rain>=.9||W.snow>=1.6||(W.thunder||0)>1||W.dark>.6);
 const stormOf=W=>W?Math.max(sstep(.7,2,W.snow||0),sstep(.9,1.9,W.rain||0),sstep(.4,1.6,W.dust||0)*.9,(W.thunder||0)>1?.85:0,(W.dark||0)*.80):0,stormy=W=>(W.thunder||0)>1||W.snow>1.6||W.rain>1.6||W.dust>1.5;
 {const R=Renderer.prototype,{uni,begin,render}=R,mk=makeEnv;
   // which eyes you look with is known only here, after begin. Warmth comes through fog and snow far better than light, and night vision makes what is left of the light stronger
-  R.render=function(S){if(!S.eyF&&!S.bg&&S.fogD!==0&&(S.tv||S.md===4)){S.eyF=1;const f=S.fogD??S.env.fogD;S.fogD=S.tv?warmFog(f):f*NVFOG}return render.call(this,S)};
+  R.render=function(S){if(!S.eyF&&!S.bg&&S.fogD!==0&&(S.tv||S.md===4)){S.eyF=1;const f=S.fogD??S.env.fogD,k=S.gK=S.md===4&&S.nvS!==undefined?sstep(.55,1,S.nvS):1;/* goggles on their way down do not change the weather */S.fogD=lerp(f,S.tv?warmFog(f):f*NVFOG,k)}return render.call(this,S)};
   R.begin=function(S){const w=S.wx||this.wld?.wx,E=S.env,t=S.time||0,dt=clamp(t-(this.stT??t),0,.2),q=E.wnd||[1,0,.2],v=.0035+.0125*Math.min(q[2],2.2);this.stT=t;const o=this.stO||(this.stO=[0,0]);o[0]-=q[0]*v*dt;o[1]-=q[1]*v*dt;if(!S.stF&&S.fogD!==0&&!S.bg){const k=sstep(.8,2,w?.snow||0)+sstep(.8,1.7,w?.dust||0)+sstep(.8,2.4,w?.rain||0)*.9;if(k>0){S.stF=1;/* the view opens and closes with the gusts */S.fogD=(S.fogD??E.fogD)*(1+((w?.dust||0)>.8?.85:.5)*Math.min(1,k)*sstep(.35,.75,lnoise(t*.16+4,9.1)*.7+lnoise(t*.55,3.3)*.3))}}this.stK_=S.bg||S.flat||S.fogD===0?0:stormOf(w);return begin.call(this,S)};
   R.uni=function(p,S,...a){uni.call(this,p,S,...a);const u=p.u;if(u.stm_){const o=this.stO||[0,0];this.gl.uniform4f(u.stm_,S.bg||S.flat||S.fogD===0?0:this.stK_||0,o[0],o[1],S.flash||0)}};
   // what a heavy snowfall does to the land. Whatever cover was chosen for the mission: while it snows this hard everything is white, no grass looks out, and loose snow blows over the ground.

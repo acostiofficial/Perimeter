@@ -26,7 +26,7 @@ void main(){vec2 k=(q+of)*tn;vec3 dv=X*k.x+Y*k.y-Z,d=normalize(dv);float c=dot(d
     const now=r<=.05&&b.t<200?1:sstep(.42,.56,lnoise(this.time/75+b.seed,5.3)),goal=clamp(sstep(.05,.45,b.m)*sun*open*air*now,0,1);
     if(goal>.01&&!b.on){b.on=1;b.two=Math.random()<.42?rnd(.38,.62):rnd(.03,.09)}if(b.k<.004&&goal<=.01)b.on=0;b.k+=clamp(goal-b.k,-dt/9,dt/9)};
   P.passTime=function(dt){const r=passTime.call(this,dt);this.bowStep(dt);return r};
-  C.draw=function(S){const r=draw.call(this,S),R=this.R,b=R.wld?.bow;if(!b||b.k<.006||b.G!==window.perimeter?.play||S.bg||S.fogD===0||S.view||S.tv&&S.tv[0]||S.env!==R.wld.env)return r;
+  C.draw=function(S){const r=draw.call(this,S),R=this.R,b=R.wld?.bow;if(!b||b.k<.006||b.G!==window.perimeter?.play||S.bg||S.fogD===0||S.view||S.tv&&S.tv[0]&&(S.gK??1)>.98||S.env!==R.wld.env)return r;
     try{if(!this.pBow){R.step='rainbow';this.pBow=R.prog(VQ,FBOW)}if(!R.ready(this.pBow))return r}catch(e){console.warn(e);b.k=0;return r}
     const gl=R.gl,M=R.main,V=R.V,Q=R.P,E=S.env,u=this.pBow.u,g=.088*b.k*Math.min(1,.35+(E.sunK||0));if(!M.fc){M.fc=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,M.fc);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,M.t,0)}
     gl.bindFramebuffer(gl.FRAMEBUFFER,M.fc);gl.viewport(0,0,R.W,R.H);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(R.eV);gl.useProgram(this.pBow.p);

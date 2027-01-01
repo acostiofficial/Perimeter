@@ -8,7 +8,7 @@ float lz(float z){z=(min(z,.9999995)-.06)/.94*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf
 float li(vec3 c){return pow(1.-exp(-max(dot(c,vec3(.36,.50,.14)),0.)*tv.y*2.7),.85);}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(D,0)-1;float z=texelFetch(D,p,0).r,uy=q.y*.5+.5,y;
  // the sky: cold, a little warmer where there is much air before it
- if(z>.9999995){y=mix(.05+.05*(1.-uy),.13,clamp((1.-exp(-900.*tv.z))*mix(1.,.55,smoothstep(.45,1.,uy)),0.,1.)*mix(.35,.70,smoothstep(.0004,.002,tv.z)));/* clouds are warmer than the clear sky: they are seen as in night vision */{vec3 c=texelFetch(S,p,0).rgb;if(dot(c,c)<1e8){float b_=max(c.b,1e-5),g_=1.-smoothstep(.18,.52,(b_-c.r)/b_);y+=g_*(.02+.15*li(c));}}o=vec4(vec3(y),1);return;}
+ if(z>.9999995){y=mix(.05+.05*(1.-uy),.13+.11*smoothstep(.0003,.0015,tv.z)*(1.-smoothstep(.45,.95,uy)),clamp((1.-exp(-900.*tv.z))*mix(1.,.55,smoothstep(.45,1.,uy)),0.,1.)*mix(.35,.70,smoothstep(.0004,.002,tv.z)));/* clouds are warmer than the clear sky: they are seen as in night vision */{vec3 c=texelFetch(S,p,0).rgb;if(dot(c,c)<1e8){float b_=max(c.b,1e-5),g_=1.-smoothstep(.18,.52,(b_-c.r)/b_);y+=g_*(.02+.15*li(c));}}o=vec4(vec3(y),1);return;}
  vec3 c=texelFetch(S,p,0).rgb;if(!(dot(c,c)<1e8))c=vec3(0);bool w=z<.06;float f=w?.5:lz(z),l=li(c),n=0.,k=0.;vec2 g=vec2(1e9);
  // the neighbours, but only those that belong to the same thing
  for(int i=0;i<4;i++){ivec2 e=clamp(p+ivec2(i<2?i*2-1:0,i<2?0:i*2-5),ivec2(0),m);float d=texelFetch(D,e,0).r;if(d>.9999995||(d<.06)!=w)continue;float r=w?.5:lz(d),a=abs(r-f);if(i<2)g.x=min(g.x,a);else g.y=min(g.y,a);if(a>f*.03+.15)continue;n+=li(min(texelFetch(S,e,0).rgb,vec3(60)));k+=1.;}
@@ -20,7 +20,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(D,0)-1;float z=texelFet
  if(w)y=.10+.42*l;else{y=.045+.55*l;
   // walls, trunks and rocks that face you keep a little more warmth than ground that looks up into the cold sky. Far away nobody can tell
   float s=1.-smoothstep(50.,130.,f);if(s>0.&&max(g.x,g.y)<1e8){float a=2.*tv.w/float(m.y+1)*max(f,.1),t=max(g.x,g.y)/max(a,1e-4);y+=.05/(1.+.35*t*t)*smoothstep(9.,3.,t)*s*(1.-smoothstep(.05,.30,gr));}
-  y=mix(y,.13,(1.-exp(-pow(f*tv.z,2.)*3.2))*mix(.10,.78,smoothstep(.0004,.002,tv.z)));/* each ridge a little paler than the one before it */y=mix(y,.21,.52*smoothstep(700.,8000.,f));}
+  y=mix(y,.13+.11*smoothstep(.0003,.0015,tv.z),(1.-exp(-pow(f*tv.z,2.)*3.2))*mix(.10,.80,smoothstep(.0003,.0015,tv.z)));/* each ridge a little paler than the one before it */y=mix(y,.21,.52*smoothstep(700.,8000.,f));}
  o=vec4(vec3(clamp(max(y,smoothstep(1.6,5.,c.r-c.b*1.3)),0.,1.)),1);}`;
 {const R=Renderer.prototype,{steady,heatMap}=R,
   // the warmth of every drawn point, put into T.thw. It has to be made while colour and depth still belong together
