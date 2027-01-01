@@ -219,17 +219,22 @@ vec3 shade(vec3 a,vec3 n,vec3 V,float ro,float me,float trans,float cav,vec3 P){
 // Trees and their shadows must use the very same bend(), or they part. y: height above the root, b: where the tree stands
 const GUST=`uniform vec4 pu;/* pressure wave or rotor: place, how far out (minus: all inside), how strong */
 vec2 pushed(vec2 b){if(pu.w<=0.)return vec2(0);vec2 v=b-pu.xy;float l=max(length(v),.3),a=pu.z>0.?exp(-(l-pu.z)*(l-pu.z)*.05):1.-smoothstep(-pu.z*.5,-pu.z,l);return v/l*a*pu.w;}
-float gust(vec2 p,float t){vec2 q=(p-wnd.xy*t*(2.5+7.*wnd.z))/280.;return smoothstep(.40,.64,textureLod(nA,q,0.).r*.78+textureLod(nA,q*2.7+.37,0.).r*.22);}`;
+uniform vec4 wdp;// map/natural-wind.js: x how far the gusts have gone, z strength added up over time, w a calm clock
+float wh_(vec2 k){vec3 q=fract(vec3(k.x,k.y,k.x)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+// soft hills without any edge, so nothing that follows them ever jerks. m: after how many it repeats along the wind
+float wn_(vec2 p,float m){vec2 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);float a=mod(i.x,m),b=mod(a+1.,m),c=i.y+500.;return mix(mix(wh_(vec2(a,c)),wh_(vec2(b,c)),f.x),mix(wh_(vec2(a,c+1.)),wh_(vec2(b,c+1.)),f.x),f.y);}
+// how strong a gust is at p, lag: seconds ago. Fronts about 40 m deep and wider than that, bent, with smaller ones in them
+float gust(vec2 p,float lag){float a=dot(p,wnd.xy)-wdp.x+lag*(2.5+7.*wnd.z),c=dot(p,vec2(-wnd.y,wnd.x))+9.*sin(a*.0210374);return smoothstep(.27,.74,wn_(vec2(a/42.,c/64.),64.)*.68+wn_(vec2(a/14.,c/19.+37.),192.)*.32);}`;
 // HOW A TREE LEANS at height y; b: where it stands. A gust runs over the land and presses it down; when the gust lets go it swings back past the middle. Each tree has its own beat, along the wind and
 // across it, so its top draws loops and no two trees move alike. gg: how strong the gust is here now. The trees far away use it too (map/far-trees.js)
-const SWAY=`vec3 sway(float y,vec2 b,out float gg){gg=0.;if(wnd.z<=0.)return vec3(0);float r=fract(b.x*.137+b.y*.213),r2=fract(b.x*.371-b.y*.119),W=pow(wnd.z,.78),T=time-.3-.5*r;gg=gust(b,T);float bk=gust(b,T-1.4),w0=1.20+.95*r,h=max(y,0.),q=h*h*.0046/(1.+h*.06)+h*.006,
- m=.16+.95*gg+.45*(gg-bk),s1=sin(time*w0+r*6.2832)+.34*sin(time*w0*2.37+r2*6.2832),s2=sin(time*w0*.91+r2*6.2832)+.30*sin(time*w0*2.9+r*9.),a=W*(m+(.11+.27*gg)*s1)*q,c=W*(.07+.21*gg)*s2*q;return vec3(wnd.x*a-wnd.y*c,-(a*a+c*c)*.5/max(h,1.),wnd.y*a+wnd.x*c);}`;
+const SWAY=`vec3 sway(float y,vec2 b,out float gg){gg=0.;if(wnd.z<=0.)return vec3(0);float r=fract(b.x*.137+b.y*.213),r2=fract(b.x*.371-b.y*.119),W=pow(wnd.z,.78),T=wdp.w,u=.9*sin(T*.19+r*40.)+.6*sin(T*.071+r2*50.);gg=gust(b,.3+.5*r);float bk=gust(b,1.7+.5*r),w0=1.10+.90*r,h=max(y,0.),q=h*h*.0046/(1.+h*.06)+h*.006,
+ m=.16+.95*gg+.45*(gg-bk),s1=sin(T*w0+r*6.2832+u)+.34*sin(T*w0*2.37+r2*6.2832+u*1.7),s2=sin(T*w0*.91+r2*6.2832-u*1.2)+.30*sin(T*w0*2.9+r*9.+u),e=abs(gg-bk),a=W*(m+(.10+.25*gg+.22*e)*s1)*q,c=W*(.06+.19*gg+.18*e)*s2*q;return vec3(wnd.x*a-wnd.y*c,-(a*a+c*c)*.5/max(h,1.),wnd.y*a+wnd.x*c);}`;
 const BEND=`uniform sampler2D nA;
 ${GUST}
 ${SWAY}
 float gG_=0.;vec3 bend(vec3 w,float y,vec2 b){float g;vec3 o=sway(y,b,g);gG_=g;
  // THE BRANCHES. The farther out, the more they move: up and down, a little to the sides and with the wind. Each side and each height of the crown has its own beat, and bark, leaves and shadow share it
- vec2 v=w.xz-b;float rd=length(v);if(rd>.05&&wnd.z>0.){float r=fract(b.x*.137+b.y*.213),W=min(pow(wnd.z,.78),1.7),an=atan(v.y,v.x),P=y*1.15+r*6.2832,A=W*(.032+.080*g)*min(rd,5.5)*smoothstep(.5,3.,y),b1=sin(time*(2.05+.8*r)+an*2.+P)+.45*sin(time*(4.4+.9*r)+an*3.-P*1.7),b2=sin(time*(2.75+.5*r)+an*2.-P*.8+1.3);
+ vec2 v=w.xz-b;float rd=length(v);if(rd>.05&&wnd.z>0.){float r=fract(b.x*.137+b.y*.213),W=min(pow(wnd.z,.78),1.7),an=atan(v.y,v.x),P=y*1.15+r*6.2832,A=W*(.032+.080*g)*min(rd,5.5)*smoothstep(.5,3.,y),T=wdp.w,k_=.8*sin(T*.31+an+r*9.)+.5*sin(T*.83-an*2.+y*.4),b1=sin(T*(2.05+.8*r)+an*2.+P+k_)+.45*sin(T*(4.4+.9*r)+an*3.-P*1.7-k_),b2=sin(T*(2.75+.5*r)+an*2.-P*.8+1.3+k_*1.3);
   o+=vec3(-v.y/rd*b2*.55+wnd.x*(.45+.40*b1),b1*.62,v.x/rd*b2*.55+wnd.y*(.45+.40*b1))*A;}
  vec2 z_=pushed(b)*min(max(y,0.)*.55,.9);return w+o+vec3(z_.x,-dot(z_,z_)*.35,z_.y);}`;
 const VSM=`#version 300 es
@@ -264,7 +269,7 @@ float hgt(vec2 q){return texelFetch(hT,ivec2(clamp((q+${HALF}.)/${CELL}.+.5,0.,$
 void main(){vec4 w=iM*vec4(p,1);nm=mat3(iM);
   wn=nm*n;
 #ifdef FOL
-  {float sc=length(iM[1].xyz),k=(wnd.z>0.?.25:0.)+wnd.z,f=(sin(time*(2.2+1.6*wnd.z)+w.x*1.9+w.y*2.3)*.6+sin(time*(4.1+2.*wnd.z)+w.z*2.7+w.x)*.4)*.026*k*smoothstep(.0,.6,p.y);w.xyz=bend(w.xyz,p.y*sc,iM[3].xz);f*=.45+1.5*gG_;if(abs(c.a-.1608)<.001||abs(c.a-.1686)<.001)f=0.;float fk=f==0.?0.:min(wnd.z*1.3+.10*step(.001,wnd.z),1.8)*(.35+1.3*gG_)*smoothstep(.1,.9,p.y),f1=sin(time*7.3+w.x*5.1+w.y*3.7)*.6+sin(time*11.9+w.z*6.3+w.x*2.9)*.4,f2=sin(time*8.7+w.z*4.7+w.y*4.3);w.xyz+=vec3(f,f*.6,-f*.8)+vec3(f1,f2*.7,-f1*.6+f2*.4)*.017*fk;wn+=vec3(f1,0.,f2)*.16*min(fk,1.5)*length(wn);}
+  {float sc=length(iM[1].xyz),k=(wnd.z>0.?.25:0.)+wnd.z,t_=wdp.w,f=(sin(t_*2.2+wdp.z*1.6+w.x*1.9+w.y*2.3)*.6+sin(t_*4.1+wdp.z*2.+w.z*2.7+w.x)*.4)*.026*k*smoothstep(.0,.6,p.y);w.xyz=bend(w.xyz,p.y*sc,iM[3].xz);f*=.45+1.5*gG_;if(abs(c.a-.1608)<.001||abs(c.a-.1686)<.001)f=0.;float fk=f==0.?0.:min(wnd.z*1.3+.10*step(.001,wnd.z),1.8)*(.35+1.3*gG_)*smoothstep(.1,.9,p.y),f1=sin(t_*7.3+w.x*5.1+w.y*3.7)*.6+sin(t_*11.9+w.z*6.3+w.x*2.9)*.4,f2=sin(t_*8.7+w.z*4.7+w.y*4.3);w.xyz+=vec3(f,f*.6,-f*.8)+vec3(f1,f2*.7,-f1*.6+f2*.4)*.017*fk;wn+=vec3(f1,0.,f2)*.16*min(fk,1.5)*length(wn);}
 #elif !defined(GROUND)&&!defined(LINK)
   if(c.a>.0345&&c.a<.0361){w.xyz=bend(w.xyz,p.y*length(iM[1].xyz),iM[3].xz);w.xyz+=normalize(wn)*min(.07,(VP*w).w*pxw*.42);}// no twig is drawn thinner than a pixel, so it does not fall apart into dots
 #endif
@@ -427,7 +432,7 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
     if(g==14)mac*=mix(vec3(1.),vec3(.84,.97,.80),clamp(hl,0.,1.)*(1.-dp));A+=a1/w1*mac*nat;B+=b1/w1*nat;W+=nat;}
 #ifndef FAR
   // a gust shows its way over the grass as a lighter wave
-  if(qual>.5&&nat>.3&&thm.x<14.5&&dd<500.&&wnd.z>.1)A*=1.+(gust(pw,time)-.35)*.17*min(wnd.z,1.)*nat*(1.-bE)*(1.-smoothstep(250.,500.,dd));
+  if(qual>.5&&nat>.3&&thm.x<14.5&&dd<500.&&wnd.z>.1)A*=1.+(gust(pw,0.)-.35)*.17*min(wnd.z,1.)*nat*(1.-bE)*(1.-smoothstep(250.,500.,dd));
   vec4 fd=vec4(0);vec2 fx_=vec2(0);if(crK!=0.&&nat>.01&&(crK>0.||dd>85.)){fd=parcel(pw,FP,fx_);fd.x*=(crK>0.?crK:-crK*smoothstep(85.,230.,dd))*nat;if(fd.x>.004){bool pl=fd.z>=.84||fd.z>=.34&&fd.z<.62;vec3 C=(fd.z<.34?lF[0]:fd.z<.62?lF[1]:fd.z<.84?lF[2]:lF[3])*(.64+.28*fd.w)*(pl&&abs(crK)>.5?vec3(.74,.65,.56):vec3(1.));
     // rows, the wheel tracks between them, thin and lush places, bare soil in between
     float rs=pl?.92:.46,rw=fract(fd.y/rs),rd=abs(rw-.5)*2.,rf=1.-smoothstep(rs*.12,rs*.45,FP),tr=(1.-smoothstep(.20,.34,abs(abs(mod(fd.y,13.)-6.5)-.95)))*(1.-smoothstep(.4,2.,FP)),pt=vf(pw+11.,.045)*.6+vf(pw+63.,.17)*.4;vec3 so=vec3(0),sb=vec3(0);float sw=0.;smp(15,2.6,pw,gx,gy,so,sb,sw,1.);so/=sw;sb/=sw;float lu=dot(so,vec3(.33))*2.;
@@ -729,7 +734,25 @@ vec3 gunC(int k,int i){
   return i==0?vec3(.026,.031,.038):i==1?vec3(.045,.052,.060):i==2?vec3(.034,.036,.030):vec3(.011,.012,.015);}
 // the fine grain of the camera's skin: thin, soft wrinkles that run at a slant
 float lea_(vec2 p){p=mat2(.82,.57,-.57,.82)*p;p+=(vec2(vn(p*.8),vn(p*.8+7.3))-.5)*1.3;p.x*=.62;float a=vn(p),b=vn(p*2.1+4.7);return (1.-abs(a*2.-1.))*.62+b*.38;}
-void main(){int id=int(co.a*255.+.5)-1;bool ins=id>=64&&id<128,raw=id>=128;id&=id<0?-1:63;bool gel=raw;if(ti.a<-.5&&ti.r!=0.&&on.z*ti.r<.5)raw=true;bool hull=id==24,dk=id==29,tk=id==25||dk,wo=id==30,gw=id==31,gs=id==32,mc=id==33,cvs=id==34,flg=id==35,ln_=id==36;/* the camera (weapons/camera-body.js): its leather, and the fleece of the gloves that hold it */bool lth=flg&&uv.x>2.,flc=flg&&raw&&!lth;if(lth||flc)flg=false;if(ln_)id=13;if(cvs||flg||flc)id=10;if(lth)id=12;if(gw)id=12;if(gs)id=13;if(mc)id=9;int jet=id>25&&id<29?id-25:0;if(hull||tk||wo||jet>0)id=0;int ex=0;if(id>47){ex=id>55?2:1;id=24+(id&7);}/* pictures added in the builder (textures/object-textures.js): 1 in their own colours, 2 tinted */vec3 a=pow(co.rgb,vec3(2.2)),V=normalize(eye-wp);float dd=length(eye-wp);
+uniform sampler2D lwT;uniform mat3 lwC,lwG;uniform vec4 lwK;
+// the world as a lens mirrors it: the small picture of what lies behind you, beside it the plain colours of sky and land
+vec3 lsky(vec3 d){vec3 s=mix(fogC,zen,smoothstep(.02,.65,d.y));return mix(gndC*.55+fogC*.10,s,smoothstep(-.05,.04,d.y));}
+vec3 lworld(vec3 d){vec3 k=lwC*d,s=lsky(d);if(lwK.x<.5||k.z>-.08)return s;vec2 u=k.xy/(-k.z*lwK.yz);float e=max(abs(u.x),abs(u.y));if(e>1.)return s;vec3 c=textureLod(lwT,u*.5+.5,.7).rgb;return mix(min(c,vec3(30.)),s,smoothstep(.82,1.,e));}
+// the cross deep inside: thin lines, thick posts outside, small marks. q: -1 to 1 over the bright spot, w: width of a point
+float lcross(vec2 q,float w){vec2 a=abs(q);float t=.016+w*.5,p=.050+w*.5,l=max((1.-smoothstep(t,t+w,a.x))*step(a.y,.96),(1.-smoothstep(t,t+w,a.y))*step(a.x,.96)),s=max((1.-smoothstep(p,p+w,a.x))*smoothstep(.50-w,.50+w,a.y),(1.-smoothstep(p,p+w,a.y))*smoothstep(.50-w,.50+w,a.x));vec2 m=abs(fract(q*8.+.5)-.5)/8.;float d=max((1.-smoothstep(.022,.022+w,length(vec2(q.x,m.y))))*step(a.y,.46),(1.-smoothstep(.022,.022+w,length(vec2(m.x,q.y))))*step(a.x,.46));return max(max(l*.9,s),d*.9);}
+vec3 lens_(vec3 c0,vec3 V,vec3 on_,vec3 wn_,float px){bool oc=on_.z<0.;vec2 e=on_.xy/max(abs(on_.z),.3)/.26;float r=length(e),w=clamp(px/.017,.004,.5);vec3 n=normalize(wn_),ax=lwG[2]*(oc?-1.:1.),sd=n-ax*dot(n,ax),n2=normalize(ax-sd*1.5),r1=reflect(-V,n),r2=reflect(-V,n2);
+ float fr=.10+.90*pow(1.-clamp(dot(n,V),0.,1.),4.),hd=oc?1.-.55*smoothstep(.962,.988,dot(r1,V)):1.;/* your own head stands dark in the middle */
+ vec3 a1=lworld(r1)*hd,a2=lworld(r2),co_=mix(vec3(.50,.30,.72),vec3(.24,.55,.40),smoothstep(.15,1.05,r+.35*e.y));
+ vec3 o=a1*co_*(.25+fr*.8)+a2*vec3(.10,.17,.12);
+ // the tube behind the glass: rings of light on black, moved against each other
+ vec3 v=vec3(dot(V,lwG[0]),dot(V,lwG[1]),dot(V,ax));vec2 t=v.xy/max(v.z,.25);vec3 am=fogC*.5+skyC*.2;float g1=abs(length(e+t*.30)-.80),g2=abs(length(e+t*.62)-.60);o+=am*(vec3(.050,.055,.075)*exp(-g1*g1*900.)+vec3(.030,.045,.036)*exp(-g2*g2*700.));
+ if(oc){vec2 p=-t*1.15;float l=length(p);p*=min(1.,.50/max(l,1e-3));vec2 q=(e-p)/.40;float k=1.-smoothstep(.70,1.06+w*2.5,length(q)),z=w*2.5;vec3 d=normalize(-ax+lwG[0]*q.x*.10+lwG[1]*q.y*.10),f=lsky(d);
+  vec3 im;float al=.80;if(lwK.w>.5){im=f*.45;float m=1.-smoothstep(.10,.10+z,length(q));im=mix(im,vec3(2.2,.10,.04)*(.4+dot(f,vec3(.3))),m);al=.55;}else im=f*mix(.46,.015,lcross(q,z));
+  o=mix(o,o*.55+im,k*al);
+  // far fainter, the same cross over the whole glass, deeper inside
+  if(lwK.w<.5)o*=1.-.24*lcross((e-p*.35)/1.9,w*.8)*(1.-k)*(1.-smoothstep(.75,.95,r));}
+ o*=1.-.60*smoothstep(.84,1.02,r);return o+c0*.30;}
+void main(){int id=int(co.a*255.+.5)-1;bool ins=id>=64&&id<128,raw=id>=128;id&=id<0?-1:63;bool gel=raw;if(ti.a<-.5&&ti.r!=0.&&on.z*ti.r<.5)raw=true;bool hull=id==24,dk=id==29,tk=id==25||dk,wo=id==30,gw=id==31,gs=id==32,mc=id==33,cvs=id==34,flg=id==35,ln_=id==36;/* the camera (weapons/camera-body.js): its leather, and the fleece of the gloves that hold it */bool lth=flg&&uv.x>2.,flc=flg&&raw&&!lth;if(lth||flc)flg=false;if(ln_){if(lwK.w>1.5)discard;id=13;}if(cvs||flg||flc)id=10;if(lth)id=12;if(gw)id=12;if(gs)id=13;if(mc)id=9;int jet=id>25&&id<29?id-25:0;if(hull||tk||wo||jet>0)id=0;int ex=0;if(id>47){ex=id>55?2:1;id=24+(id&7);}/* pictures added in the builder (textures/object-textures.js): 1 in their own colours, 2 tinted */vec3 a=pow(co.rgb,vec3(2.2)),V=normalize(eye-wp);float dd=length(eye-wp);
   // a model of your own (characters/own-character.js): its own pictures, laid on by its own coordinates
   if(id>36&&id<47){int k_=id-37;vec4 f_=hM[k_];vec4 b_=texture(meT,vec3(uv,k_*3));if(b_.a<f_.w)discard;vec3 q_=texture(meT,vec3(uv,k_*3+2)).rgb,m_=texture(meT,vec3(uv,k_*3+1)).xyz*2.-1.,A_=(f_.z>1.5?vec3(1):a)*pow(b_.rgb,vec3(2.2)),n=normalize(wn);if(!gl_FrontFacing)n=-n;
     if(qual>.5){vec3 dx=dFdx(wp),dy=dFdy(wp);vec2 ux=dFdx(uv),uy=dFdy(uv);float de=ux.x*uy.y-ux.y*uy.x;vec3 T_=(dx*uy.y-dy*ux.y)*sign(de),B_=(dy*ux.x-dx*uy.x)*sign(de);float s_=inversesqrt(max(max(dot(T_,T_),dot(B_,B_)),1e-24));n=normalize(T_*s_*m_.x-B_*s_*m_.y+n*max(m_.z,.05));}
@@ -864,7 +887,7 @@ void main(){int id=int(co.a*255.+.5)-1;bool ins=id>=64&&id<128,raw=id>=128;id&=i
   if(wet>0.&&wn.y>-.3&&!ins){float w=wetAt(veh||!fix?op.xz+op.y*.7:wp.xz+wp.y*.7,A.a)*skyVis(wp,n)*mix(.55,1.,smoothstep(-.1,.6,Nf.y));bool po_=id>0&&id<4||id>5&&id<11||id==17||id==23;if(po_){a*=mix(1.,id==9||id==10||id==23?.70:.62,smoothstep(0.,.6,w));ro=mix(ro,min(ro,id==17?.26:id==2?Nf.y>.97?.22:.40:.52),smoothstep(.25,1.,w));}else ro=mix(ro,id==0?min(ro,.18+.12*smoothstep(.3,.7,A.a)):ro*.6,w*.9);}
   if(hi&&!veh&&ti.a<-.01&&Nf.y>.97&&ro<.36&&id!=4&&id!=13&&(ins||wet>0.))mkS_=.1+.8*clamp((.36-ro)/.36,0.,1.);
   bk_=1.-uv.y;if(cN>0&&ti.a<-.01&&!(ti.a<-.05&&ti.a>-.2)&&Nf.y>.6&&dd<70.)bk_=min(bk_,under(wp));
-  a=mix(a,ti.rgb,max(ti.a,0.));vec3 c=shade(a,n,V,clamp(ro,.07,1.),me,0.,hi?1.-cv:mix(.72,1.,A.a),wp);if(!ins&&!wpn)c=pelt(c,wp,Nf.y,V,dd,.7,0.);c=fogIt(c,V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,mkS_));}
+  a=mix(a,ti.rgb,max(ti.a,0.));vec3 c=shade(a,n,V,clamp(ro,.07,1.),me,0.,hi?1.-cv:mix(.72,1.,A.a),wp);if(ln_&&wpn&&lwK.w>-.5)c=lens_(c,V,on,wn,nzP);if(!ins&&!wpn)c=pelt(c,wp,Nf.y,V,dd,.7,0.);c=fogIt(c,V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,mkS_));}
 #endif`;
 // the strip of a road or railway
 const VSR=`#version 300 es
@@ -916,8 +939,8 @@ void main(){vec2 k=(q+of)*tn;vec3 d=normalize(X*k.x+Y*k.y-Z);float s=dot(d,sunD)
 // but never so far that they show through a vehicle or a house standing on them
 const ONG=`uniform vec3 eye;vec4 onGround(vec3 p){vec3 v=eye-p;float d=length(v);vec4 a=VP*vec4(p,1),c=VP*vec4(p+v/d*min(clamp(.03+d*.0022,0.,.28),d*.4),1);a.z=c.z/c.w*a.w;return a;}`;
 const VSD=`#version 300 es
-layout(location=0)in vec4 A;layout(location=1)in vec4 B;layout(location=2)in float born;uniform mat4 VP;uniform float now;out vec2 u;out vec3 wp;flat out float ag;flat out float kd;flat out vec2 hd;flat out float sd;${ONG}
-void main(){int i=gl_VertexID%6;vec2 c=vec2((i==1||i==2||i==4)?1.:-1.,(i==2||i==4||i==5)?1.:-1.);float s=abs(B.w);if(B.z>2.5)s*=.25+.75*smoothstep(0.,14.,now-born);vec2 l=B.z<.5?vec2(c.x*.085,c.y*.185)*s:c*s;float S=sin(A.w),C=cos(A.w);vec2 d=vec2(l.x*C+l.y*S,-l.x*S+l.y*C);u=vec2(c.x*sign(B.w),c.y);wp=vec3(A.x+d.x,A.y+B.x*d.x+B.y*d.y+.022,A.z+d.y);kd=B.z;ag=B.z>1.5?1.-smoothstep(105.,120.,now-born):born>1e8?1.:1.-smoothstep(${(MARKS*.7).toFixed(1)},${MARKS.toFixed(1)},now-born);hd=vec2(S,C);sd=fract(A.x*3.7+A.z*1.9);gl_Position=onGround(wp);}`;
+layout(location=0)in vec4 A;layout(location=1)in vec4 B;layout(location=2)in float born;uniform mat4 VP;uniform float now,prj;out vec2 u;out vec3 wp;flat out float ag;flat out float kd;flat out vec2 hd;flat out float sd;${ONG}
+void main(){int i=gl_VertexID%6;vec2 c=vec2((i==1||i==2||i==4)?1.:-1.,(i==2||i==4||i==5)?1.:-1.);float s=abs(B.w);if(B.z>2.5)s*=.25+.75*smoothstep(0.,14.,now-born);vec2 l=B.z<.5?vec2(c.x*.085,c.y*.185)*s:c*s;float S=sin(A.w),C=cos(A.w);vec2 d=vec2(l.x*C+l.y*S,-l.x*S+l.y*C);u=vec2(c.x*sign(B.w),c.y);wp=vec3(A.x+d.x,A.y+B.x*d.x+B.y*d.y+.022,A.z+d.y);kd=B.z;ag=B.z>1.5?1.-smoothstep(105.,120.,now-born):born>1e8?1.:1.-smoothstep(${(MARKS*.7).toFixed(1)},${MARKS.toFixed(1)},now-born);hd=vec2(S,C);sd=fract(A.x*3.7+A.z*1.9);gl_Position=prj>.5&&B.z>.5&&B.z<1.5?vec4(2,2,2,1):onGround(wp);}`;
 const FSD=`#version 300 es
 precision highp float;precision highp sampler2DArray;in vec2 u;in vec3 wp;flat in float ag;flat in float kd;flat in vec2 hd;flat in float sd;uniform sampler2DArray tA;uniform vec3 eye,sunD,tone;uniform float str,fr,air;out vec4 o;
 float sole(vec2 p){float a=length((p-vec2(.04+.12*p.y,.42))/vec2(.62,.50)),b=length((p-vec2(-.04,-.60))/vec2(.50,.32)),m=length((p-vec2(.0,-.12))/vec2(.40,.42));return 1.-min(min(a,b),m);}

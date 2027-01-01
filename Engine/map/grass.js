@@ -98,8 +98,8 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
     // a flower instead of the first blade: a stem, and a small disc (its last triangle) that looks up and a little towards you
     bool flw=bi==0&&tfF>0.&&b.w<.5&&T1>mix(1.,.56,smoothstep(.47,.64,textureLod(nA,a.xz/83.+.3,0.).r)*tfF),head=flw&&j>=rows;if(flw){h=H*(1.16+.34*h3)+.05;bd*=.35;t=head?1.:ro/float(max(tfS-1,1));}
     if(b.w<.5){float ca_=(stem>.5||flw?.66:.46)*max(tfR.w,.35);h/=pow(1.+pow(h/ca_,3.),.3333);}
-    float w_=min(wnd.z,1.9),gg=gust(a.xz+at,time),ph=a.x*1.3+a.z*1.7+h2*5.;
-    vec2 o=L*bd+wnd.xy*(w_*(.10+.52*gg)+(.04+.08*w_)*sin(time*(2.1+w_)+ph))+vec2(-wnd.y,wnd.x)*(.03+.10*w_*gg)*sin(time*3.3+ph*1.4)+pushed(a.xz)*1.1;
+    float w_=min(wnd.z,1.9),gg=gust(a.xz+at,0.),T_=wdp.w*(.88+.24*h3),al_=dot(a.xz+at,wnd.xy),ph=h2*5.-al_*.55+a.x*.31-a.z*.27,g2=wn_(vec2((al_-wdp.x)/3.5,dot(a.xz+at,vec2(-wnd.y,wnd.x))/6.),768.)-.5;/* small waves that run over the meadow with the wind */
+    vec2 o=L*bd+wnd.xy*(w_*(.10+.50*gg+g2*(.16+.34*gg))+(.03+.07*w_)*(sin(T_*2.1+wdp.z+ph)+.45*sin(T_*4.7+wdp.z*1.3+h1*9.)))+vec2(-wnd.y,wnd.x)*(.03+.09*w_*gg)*(sin(T_*3.1+ph*1.4)+.4*sin(T_*5.3+h4*11.))+pushed(a.xz)*1.1;
     // somebody walks through it (map/grass-walk.js): it goes aside and forwards, and swings back behind him
     if(d<22.&&tfWN>0){vec2 wk=vec2(0);for(int i=0;i<16;i++){if(i>=tfWN)break;vec2 q=a.xz+at-tfW[i].xy;float r2=dot(q,q);if(r2>.60)continue;float f_=1.-r2/.60;f_*=f_;wk+=(q/max(sqrt(r2),.10)*.80+vec2(sin(tfW[i].z),cos(tfW[i].z))*.75)*f_*tfW[i].w;}float l_=length(wk);o+=wk*min(1.,1.45/max(l_,1e-3))*1.6;}
     // from above, meadows lie combed over

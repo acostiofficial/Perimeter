@@ -1,0 +1,17 @@
+"use strict";
+// THE LENS OF A SCOPE WHILE YOU DO NOT LOOK THROUGH IT: it mirrors the world behind you, bent by the curved glass, once from its front and once, small and upside down, from the surface behind it, in the violet and green of its coating.
+// Deep inside, the small bright spot of the picture stands with the cross in it; it wanders when the weapon moves, as in a real scope. lens_ in materials/shaders.js draws it. The world behind you is a small picture (simple models),
+// made anew only when you have turned or walked a good piece, never while you aim
+const LENSW={w:448,h:288,tan:1.15,turn:.42,walk:2.6,old:5000,unit:29};
+{const R=Renderer.prototype,{uni,aroundSee}=R,ONE=new Float32Array([1,0,0,0,1,0,0,0,1]);
+  R.lensSee=function(S){const o=S.lensIn;if(!o||this.lsBad||this.qi<1||typeof LITE!=='undefined'&&LITE.on||S.thN||S.bg||S.view)return;const gl=this.gl,W=this.ls_||(this.ls_={s:{all:[]},t:0}),V=this.V,t=performance.now();let fx=-V[2],fz=-V[10];const l=Math.hypot(fx,fz);if(l<.15)return;fx/=l;fz/=l;
+    if(W.ok&&S.time>=W.at){const c=fx*W.f[0]+fz*W.f[1],mv=Math.hypot(S.eye[0]-W.e[0],S.eye[1]-W.e[1],S.eye[2]-W.e[2]);if(t-W.t<Math.max(500,(W.ms||0)*40)||c>Math.cos(LENSW.turn)&&mv<LENSW.walk&&t-W.t<LENSW.old)return}
+    if(!W.o){W.o=this.target(W.s,LENSW.w,LENSW.h,this.hdr?gl.RGBA16F:gl.RGBA8,this.hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,true);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,W.o.t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
+    // looking back, level
+    const X=[fz,0,-fx],Y=[0,1,0],Z=[fx,0,fz],e=S.eye,d=a=>-(a[0]*e[0]+a[1]*e[1]+a[2]*e[2]),B=new Float32Array([X[0],Y[0],Z[0],0,X[1],Y[1],Z[1],0,X[2],Y[2],Z[2],0,d(X),d(Y),d(Z),1]);let P=null;this.V=B;try{P=this.small(S,W.o,LENSW.tan,LENSW.w/LENSW.h,o)}finally{this.V=V}W.t=t;W.ms=performance.now()-t;if(!P){this.lsBad=1;W.ok=0;console.warn('Lens:',this.smWhy);return}
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,W.o.t);gl.generateMipmap(gl.TEXTURE_2D);gl.bindTexture(gl.TEXTURE_2D,null);W.ok=1;W.n=(W.n||0)+1;W.at=S.time;W.e=[...e];W.f=[fx,fz];W.C=new Float32Array([X[0],Y[0],Z[0],X[1],Y[1],Z[1],X[2],Y[2],Z[2]])};
+  R.aroundSee=function(S){aroundSee.call(this,S);this.lensSee(S)};
+  R.uni=function(p,S,VP,vm){uni.call(this,p,S,VP,vm);const u=p.u;if(u.lwK===undefined)return;const gl=this.gl,W=this.ls_,g=vm?this.lwG_:null,on=vm&&W?.ok;gl.activeTexture(gl.TEXTURE0+LENSW.unit);gl.bindTexture(gl.TEXTURE_2D,on?W.o.t:this.nB);gl.uniform1i(u.lwT,LENSW.unit);gl.activeTexture(gl.TEXTURE0);gl.uniformMatrix3fv(u.lwC,false,on?W.C:ONE);gl.uniform4f(u.lwK,on?1:0,LENSW.tan*LENSW.w/LENSW.h,LENSW.tan,g?g.k:-1);gl.uniformMatrix3fv(u.lwG,false,g?g.M:ONE)};
+  const P=Play.prototype,{seenIn}=P;P.seenIn=function(S,e,...a){const r=seenIn.call(this,S,e,...a),p=this.p,g=GUNS[p.gun],R=this.R,G=this.moG;R.lwG_=null;if(!g||!(g.scope||g.pip)||p.ride||this.uav||!G)return r;
+    const M=new Float32Array(9);for(let c=0;c<3;c++){const l=Math.hypot(G[c*4],G[c*4+1],G[c*4+2])||1;for(let i=0;i<3;i++)M[c*3+i]=G[c*4+i]/l}/* k: 0 a cross, 1 a red dot, 2 clear glass */R.lwG_={M,k:g.pip?R.gpBad?2:1:0};
+    if(p.z01<.35&&!this.bino){const w=this.w,X=this.app.X;S.lensIn=()=>{w.mirrorView({eye:e,focus:S.focus,shR:46,far:110,far_:R.far_,zf:.45});const h=R.heat;R.heat=0;try{for(const q of this.guards)if(Math.hypot(q.x-e[0],q.z-e[2])<45&&R.sees(q.x,q.y+1,q.z,1.6))drawSoldier2(R,X.bodyLo,X.gunLo,q)}finally{R.heat=h}}}return r}}

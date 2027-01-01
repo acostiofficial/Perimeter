@@ -8,7 +8,7 @@ Object.assign(Play.prototype,{
     for(const c of this.cams){if(!c.on||this.camOff>0){c.hot=false;c.warn=0;continue}const y=c.o._y+4.12,dx=p.x-c.o.x,dz=p.z-c.o.z,d=Math.hypot(dx,dz);
       // it follows the place where it last saw you, otherwise it sweeps
       const tk=c.at&&(c.det>.12||c.hot);if(!tk)c.ph+=dt;const s=clamp(Math.sin(c.ph*.62)*1.45,-1,1),q=tk?clamp(wrapA(Math.atan2(c.at[0]-c.o.x,c.at[1]-c.o.z)-c.o.r),-1.35,1.35):s*1.2,e=wrapA(c.o.r+q-c.h);c.h=wrapA(c.h+clamp(e*4,-1.15,1.15)*dt);
-      if(this.peace)continue;const seen=d<24&&Math.abs(wrapA(Math.atan2(dx,dz)-c.h))<.42&&!p.dead&&w.clear([c.o.x,y,c.o.z],[p.x,p.y+p.eye*.8,p.z],c.o);
+      if(this.peace)continue;const seen=d<this.seeR(24)&&Math.abs(wrapA(Math.atan2(dx,dz)-c.h))<.42&&!p.dead&&w.clear([c.o.x,y,c.o.z],[p.x,p.y+p.eye*.8,p.z],c.o);
       if(seen){c.at=[p.x,p.z];c.det=Math.min(1.2,c.det+dt*(p.crouch?.55:.9))}else c.det=Math.max(0,c.det-dt*.4);
       c.bl=(c.bl||0)-dt;if(!can){c.hot=false;c.warn=0;continue}
       if(!c.hot){c.warn=Math.max(0,(c.warn||0)-dt*.4);if(seen&&c.det>=1){c.hot=true;c.lost=0;c.bt=0;this.say('A camera sees you. Hide!',2.4)}else continue}

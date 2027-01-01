@@ -10,6 +10,7 @@ function combatScope(m,gun){const P=PIPM[gun],z=P.z,b=P.b,y=b+PIPH,R=.0245,C=0x2
   tubeZ(m,[[z,PIPG*1.03],[z+.0004,R*.95],[z+.002,R],[z+.0105,R],[z+.012,R*.94],[z+.040,R*.94],[z+.044,R*1.05],[z+.062,R*1.05],[z+.0635,R*1.02],[z+.0637,PIPG*1.08]],{y,seg:52,col:C,cap:0});
   // inside it is dull black and open from end to end: the glass is clear, without any reflection, and you see the world through it
   m.use(0x050506,G);for(let i=0;i<44;i++){const a=i/44*6.28318,c=(i+1)/44*6.28318,p=(t,r,v)=>[Math.cos(t)*r,y+Math.sin(t)*r,v],n=t=>[-Math.cos(t),-Math.sin(t),0];m.face([p(a,PIPG*1.03,z),p(c,PIPG*1.03,z),p(c,PIPG*1.08,z+.0637),p(a,PIPG*1.08,z+.0637)],[n(a),n(c),n(c),n(a)],0x050506)}
+  /* its glass mirrors while you do not aim (weapons/lens-world.js) */if(!Mesh.lod)lens(m,y,z+.0052,PIPG*1.035,-1,.0026);
   for(const q of[z+.0038,z+.0080])tubeZ(m,[[q,R*1.004],[q+.0008,R*1.012],[q+.0016,R*1.004]],{y,seg:52,col:0x0f1011,cap:0});
   m.box(-.0110,y+R*.96,z+.0455,.0110,y+R*1.05+.0028,z+.0605,C,{mt:MT.GUN,bv:.0016});for(const q of[-1,1])m.box(q*.0062-.0009,y+R*1.05+.0024,z+.050,q*.0062+.0009,y+R*1.05+.0034,z+.056,0xc9cac2,{mt:MT.PAINT,bv:0});
   // two low knobs with their marks, and the cap over the battery
