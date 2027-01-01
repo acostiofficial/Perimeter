@@ -4,7 +4,7 @@
 // only says which squares are in view. Farther away fewer and broader tufts stand, until the ground itself takes over.
 // Nothing of it is stored in the mission. No grass: roads, yards, buildings, water, rock, snow caps, burnt ground, craters
 
-const TFC=8,TFN=832,TFP=36,TFF=8;                      // side of a square in metres; most tufts in it; squares in a row of the list; numbers for one tuft
+const TFC=8,TFN=832,TFP=matchMedia('(pointer:coarse)').matches?22:36,TFF=8;                      // side of a square in metres; most tufts in it; squares in a row of the list; numbers for one tuft
 const TFQ=[[24,.50],[42,.80],[68,1]];                 // Low, Medium, High: how far it stands (metres), how thick
 // what grows in each season, in the order of THEMES: short tufts, and those of the higher patches
 const TFK=[[[0,1,6,0,1,6,2],[7,5,6,3,4,7,2]],[[8,3,4],[8,3]],[[3,8,4],[8,3]],[[0,1,6,6,0],[7,5,2,7,6]],[[4,0,1,4,8,6],[8,4,3,8,7]]];
@@ -40,7 +40,7 @@ Object.assign(World.prototype,{
       const c=n++*TFF;F[c]=x;F[c+1]=y-.015;F[c+2]=z;F[c+3]=s;F[c+4]=k+Math.min(.98,rank/w);F[c+5]=nx;F[c+6]=nz;F[c+7]=m}
     for(let j=Math.ceil(lim/(TFN/8));j<9;j++)C[j]=n;return[n,C]},
   // the squares around the eye, the nearest first, for at most a moment in every picture
-  grass(o){const R=this.R,E=this.env,Q=TFQ[R.qi]||TFQ[1],e=o.eye;R.tf_=null;if(o.map||!(E.grass>.02)||R.touch&&!R.qi)return;const far=Q[0]*(o.play?Math.min(o.zf||1,1.6):1)*(o.play?.4+.6*(this.vdK||1):1),end=otherWay()||!o.play?far:clamp(far,TFEND[GRASSQ.i]||0,TFEND[3]),G=this.h(e[0],e[2]);if(e[1]-G>end)return;
+  grass(o){const R=this.R,E=this.env,Q=TFQ[R.qi]||TFQ[1],e=o.eye;R.tf_=null;if(o.map||!(E.grass>.02))return;const far=Q[0]*(o.play?Math.min(o.zf||1,1.6):1)*(o.play?.4+.6*(this.vdK||1):1),end=otherWay()||!o.play?far:clamp(far,TFEND[GRASSQ.i]||0,TFEND[3]),G=this.h(e[0],e[2]);if(e[1]-G>end)return;
     let q=this.tf;if(!q||q.R!==R)q=this.tf={R,id:new Float64Array(TFP*TFP).fill(-1),v:new Float64Array(TFP*TFP).fill(-1),n:new Uint16Array(TFP*TFP),c:[],y:new Float32Array(TFP*TFP),l:new Uint8Array(TFP*TFP),Q:[]};
     if(!o.play&&this.mown){this.mown=null;q.v.fill(-1)}
     const ver=o.play?this.tfv||0:-2-this.ver,a=Math.round(e[0]/TFC),b=Math.round(e[2]/TFC),t=performance.now(),ms=o.play?this.grassMs():5,V=[],J=[],Z=[];let late=false;

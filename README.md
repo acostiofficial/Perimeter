@@ -1,7 +1,7 @@
 # <img src="Data/interface/logo.webp" alt="Perimeter" width="520">
 Get in, do the job, get out.
 
-A game made with Perimeter Builder 244. It runs in the browser: Chrome, Edge or Firefox on a computer with a graphics card, Chrome on Android phones and tablets, Safari on iPhone and iPad.
+A game made with Perimeter Builder 245. It runs in the browser: Chrome, Edge or Firefox on a computer with a graphics card, Chrome on Android phones and tablets, Safari on iPhone and iPad.
 
 On a phone or tablet: open the address, hold it sideways, tap Play. Under Install as an app the game gets its own picture on the home screen, fills the whole screen and also plays without internet.
 

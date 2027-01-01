@@ -46,9 +46,9 @@ class WebGPUCard{
   // ---- sending the parcel. What is thrown away meanwhile is thrown away afterwards
   encoder(){return this.enc||(this.enc=this.dev.createCommandEncoder())}
   end(){if(this.rp){this.rp.end();this.rp=null}}
-  submit(){if(this.lost)return;this.end();const T=this.timer;if(T&&T.over&&!T.sent&&T.n&&!T.map){const e=this.encoder(),n=T.n*2;e.resolveQuerySet(this.qs,0,n,this.qb,0);const m=this.mapB||this.dev.createBuffer({size:2048,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});this.mapB=null;e.copyBufferToBuffer(this.qb,0,m,0,n*8);T.map=m}
+  submit(){if(this.lost)return;this.end();const T=this.timer;if(T&&T.over&&!T.sent&&T.b>T.a&&!T.map){const e=this.encoder(),n=T.b*2;e.resolveQuerySet(this.qs,0,n,this.qb,0);const m=this.mapB||this.dev.createBuffer({size:2048,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});this.mapB=null;e.copyBufferToBuffer(this.qb,0,m,0,n*8);T.map=m}
     if(this.enc){if(this.ro)this.q.writeBuffer(this.ring,0,this.rc,0,Math.ceil(this.ro/4)*4);this.q.submit([this.enc.finish()]);this.enc=null;this.stat.submits++}this.ro=0;this.sid++;
-    if(T&&T.map&&!T.sent){T.sent=true;const m=T.map,n=T.n*2;m.mapAsync(GPUMapMode.READ,0,n*8).then(()=>{const B=new BigUint64Array(m.getMappedRange(0,n*8).slice(0));m.unmap();this.mapB=m;let a=null,b=0n,s=0;for(let i=0;i<n;i+=2){const d=B[i+1]-B[i];if(B[i]&&d>0n&&d<4000000000n)s+=Number(d)}T.v=s;T.done=true}).catch(()=>{T.v=0;T.done=true})}
+    if(T&&T.map&&!T.sent){T.sent=true;const m=T.map,n=T.b*2;m.mapAsync(GPUMapMode.READ,0,n*8).then(()=>{const B=new BigUint64Array(m.getMappedRange(0,n*8).slice(0));m.unmap();this.mapB=m;let s=0,to=T.a>0?B[T.a*2-1]:0n;for(let i=T.a*2;i<n;i+=2){const f=B[i]>to?B[i]:to,d=B[i+1]-f;if(B[i]&&d>0n&&d<4000000000n)s+=Number(d);if(B[i+1]>to)to=B[i+1]}T.v=s;T.done=true}).catch(()=>{T.v=0;T.done=true})}
     for(const o of this.trash)o.destroy();this.trash.length=0;for(const b of this.back){const L=this.pool.get(b.size)||[];if(L.length<12){L.push(b);this.pool.set(b.size,L)}else b.destroy()}this.back.length=0;
     if(this.fences.length){const F=this.fences;this.fences=[];this.q.onSubmittedWorkDone().then(()=>{for(const f of F)f.done=true},()=>{for(const f of F)f.done=true})}}
   fenceSync(){const f={done:false};this.fences.push(f);if(!this.enc)this.submit();return f}
@@ -57,10 +57,10 @@ class WebGPUCard{
   // ---- a clock in the card
   createQuery(){return{n:0,v:0,done:false}}
   deleteQuery(q){if(this.timer===q&&!q.sent)this.timer=null}
-  beginQuery(t,q){if(this.timer&&!this.timer.done&&this.timer.n){q.done=true;q.v=NaN;return}if(!this.qs){this.qs=this.dev.createQuerySet({type:'timestamp',count:256});this.qb=this.dev.createBuffer({size:2048,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC})}this.end();this.timer=q;q.n=0;q.over=false}
-  endQuery(){const T=this.timer;if(!T||T.over)return;this.end();T.over=true;if(!T.n){T.done=true;T.v=0}}
+  beginQuery(t,q){if(this.timer&&!this.timer.done&&!this.lost){q.done=true;q.v=NaN;return}if(!this.qs){this.qs=this.dev.createQuerySet({type:'timestamp',count:256});this.qb=this.dev.createBuffer({size:2048,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC});this.ix=0}this.end();if(this.ix>70)this.ix=0;this.timer=q;q.a=this.ix;q.b=q.a;q.over=false}
+  endQuery(){const T=this.timer;if(!T||T.over)return;this.end();T.b=this.ix;T.over=true;if(T.b<=T.a){T.done=true;T.v=0}}
   getQueryParameter(q,k){return k===0x8867?q.done||this.lost:q.v}
-  stamps(){const T=this.timer;if(!T||T.over||T.n>=127)return undefined;const i=T.n++*2;return{querySet:this.qs,beginningOfPassWriteIndex:i,endOfPassWriteIndex:i+1}}
+  stamps(){if(!this.qs)return undefined;if(this.ix>=128){if(this.timer&&!this.timer.over)return undefined;this.ix=0}const i=this.ix++*2;return{querySet:this.qs,beginningOfPassWriteIndex:i,endOfPassWriteIndex:i+1}}
   // ---- lists of corners
   createBuffer(){return{id:WGID++,gpu:null,size:0,sid:0,cpu:null}}
   deleteBuffer(b){if(!b)return;if(b.gpu){if(b.sid===this.sid)this.trash.push(b.gpu);else b.gpu.destroy();b.gpu=null}b.cpu=null;b.size=0}
@@ -70,7 +70,7 @@ class WebGPUCard{
   store(n){const s=n<=65536?Math.max(256,2**Math.ceil(Math.log2(n))):Math.ceil(n/65536)*65536,L=this.pool.get(s);if(L?.length)return L.pop();return this.dev.createBuffer({size:s,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.INDEX|GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})}
   bufferData(t,d,u,so,len){const b=this.buf(t);if(!b)return;const has=typeof d!=='number',el=d?.BYTES_PER_ELEMENT||1,n=has?(len?len*el:d.byteLength-(so||0)*el):d;if(t===0x88EB){b.size=n;return}const dyn=u!==0x88E4;
     if(!b.gpu||b.gpu.size<n||b.sid===this.sid){if(b.gpu){if(dyn)this.back.push(b.gpu);else this.trash.push(b.gpu)}b.gpu=dyn?this.store(n):this.dev.createBuffer({size:Math.max(16,Math.ceil(n/4)*4),usage:GPUBufferUsage.VERTEX|GPUBufferUsage.INDEX|GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST|GPUBufferUsage.COPY_SRC})}b.size=n;b.sid=0;b.cpu=null;
-    if(!has&&b.ev)b.cpu=new ArrayBuffer(n);if(has&&n){this.fill(b.gpu,0,d,(so||0)*el,n);if((!dyn||el<4&&d.BYTES_PER_ELEMENT)&&n<=16e6)b.cpu=(d.buffer||d).slice((d.byteOffset||0)+(so||0)*el,(d.byteOffset||0)+(so||0)*el+n)}if(b.ev)for(const k in b.ev)this.evened(b,b.ev[k])}
+    if(!has&&b.ev)b.cpu=new ArrayBuffer(n);if(has&&n){this.fill(b.gpu,0,d,(so||0)*el,n);if((!dyn||el<4&&d.BYTES_PER_ELEMENT)&&n<=(this.small??=matchMedia('(pointer:coarse)').matches)*-13e6+16e6)b.cpu=(d.buffer||d).slice((d.byteOffset||0)+(so||0)*el,(d.byteOffset||0)+(so||0)*el+n)}if(b.ev)for(const k in b.ev)this.evened(b,b.ev[k])}
   fill(g,at,d,o,n){const B=d.buffer||d,f=(d.byteOffset||0)+o;if(n%4||at%4){const a=at-at%4,x=new Uint8Array(Math.ceil((n+at-a)/4)*4);x.set(new Uint8Array(B,f,n),at-a);this.q.writeBuffer(g,a,x)}else this.q.writeBuffer(g,at,B,f,n)}
   bufferSubData(t,at,d,so,len){const b=this.buf(t);if(!b?.gpu)return;const el=d.BYTES_PER_ELEMENT||1,n=Math.min(len?len*el:d.byteLength-(so||0)*el,b.size-at);if(n<=0)return;if(b.sid===this.sid)this.submit();this.fill(b.gpu,at,d,(so||0)*el,n);if(b.cpu)new Uint8Array(b.cpu).set(new Uint8Array(d.buffer||d,(d.byteOffset||0)+(so||0)*el,n),at);if(b.ev)for(const k in b.ev)this.evened(b,b.ev[k],at+n)}
   getBufferSubData(t,at,d){const b=this.buf(t);const D=new Uint8Array(d.buffer||d,d.byteOffset||0,d.byteLength);if(b?.cpu)D.set(new Uint8Array(b.cpu,at,Math.min(D.length,b.cpu.byteLength-at)));else this.say('a list of corners was asked back that only the card has')}
@@ -82,7 +82,7 @@ class WebGPUCard{
   enableVertexAttribArray(i){const v=this.va;if(!(v.on>>i&1)){v.on|=1<<i;v.v++}}
   disableVertexAttribArray(i){const v=this.va;v.on&=~(1<<i);v.v++}
   attr(i,n,t,nm,int,st,o){const v=this.va,q=v.a[i]||(v.a[i]={dv:0});if(q.b0===this.ab&&q.n===n&&q.t===t&&q.nm===nm&&q.st===st&&!q.odd){/* the same list, only another place in it */if(q.o!==o){q.o=o;v.ov++}return}
-    const B4=WGAT[t],z=B4[0]*n,b=nm?B4[2]:B4[1],S0=st||z,odd=S0%4||o%Math.min(4,z);q.b0=this.ab;q.st=st;q.odd=!!odd;q.b=odd?this.even(this.ab,S0):this.ab;const fn=n===1&&z<4?4/z:n;q.f=b+(fn>1?'x'+fn:'');q.z=z;q.s=odd?Math.ceil(S0/4)*4:S0;q.o=o;q.t=t;q.n=n;q.nm=nm;v.v++}
+    const B4=WGAT[t],z=B4[0]*n,b=nm?B4[2]:B4[1],S0=st||z,odd=S0%4||o%Math.min(4,z);q.b0=this.ab;q.st=st;q.odd=!!odd;q.b=odd?this.even(this.ab,S0):this.ab;const fn=n===1&&z<4?4/z:n;q.f=b+(fn>1?'x'+fn:'');q.z=z;q.s=odd?Math.ceil(S0/4)*4:S0;q.o=odd?Math.floor(o/S0)*q.s+o%S0:o;q.t=t;q.n=n;q.nm=nm;v.v++}
   // WebGPU wants the corners of a list in steps of four bytes. A list with other steps gets a second one beside it
   even(b,s){const E=b.ev||(b.ev={});let q=E[s];if(!q){q=E[s]=this.createBuffer();q.of=b;q.st=s;if(!b.cpu)b.cpu=new ArrayBuffer(b.size);this.evened(b,q)}return q}
   evened(b,q,to){const s=q.st,w=Math.ceil(s/4)*4,d=b.cpu;if(!d)return;const n=Math.floor((to?Math.max(to,(q.size||0)/w*s):d.byteLength)/s),A=new Uint8Array(d),D=new Uint8Array(Math.max(4,n*w));for(let i=0;i<n;i++)for(let k=0;k<s;k++)D[i*w+k]=A[i*s+k];const was=this.ab;this.ab=q;this.bufferData(0x8892,D,0x88E4);this.ab=was}

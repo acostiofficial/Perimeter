@@ -6,7 +6,7 @@ const OTHERWAYS=['Direct3D 11','D3D11-on-12 / D3D12','OpenGL'],otherWay=()=>OTHE
 
 // ---- STEPS: a way that has not proved itself yet begins on Low with your resolution and all colours. After 45 seconds of pictures without a stop Medium is allowed, then
 // High. When the card stops, the way goes one step back and stays there. Step 0 is the old safe mode: 720p and hardly any effects. Every new version begins again at step 1
-const wayKey=()=>'way:'+GCARD.backend,wayState=()=>{const q=LS.get(wayKey());return q&&q.v===VER?q:{v:VER,s:dxWay()?2:1,m:3}},wayStage=()=>otherWay()?wayState().s:3,wayTop=()=>LITE.on?0:[0,0,1,2][wayStage()]??2;
+const wayKey=()=>'way:'+GCARD.backend,wayState=()=>{const q=LS.get(wayKey());return q&&q.v===VER?q:{v:VER,s:dxWay()?2:1,m:3}},wayStage=()=>otherWay()?wayState().s:3,wayTop=()=>LITE.on?0:typeof PHONE!=='undefined'&&PHONE.coarse&&WEBGAME&&!(typeof GFX!=='undefined'&&GFX.s?.q)?1:[0,0,1,2][wayStage()]??2;
 const wayLost=()=>{if(!otherWay()||globalThis.stopFound?.()||globalThis.groundBlame?.())return;/* a part of the picture that can be left out is switched off by itself (careful-start.js) */{const R=typeof A!=='undefined'&&A?A.R:null,g=R&&GUILTY[R.stuck()];if(g&&!R.go.no(g)){gpuPhase('switched off for the next start: '+PARTS[g]);return}}const q=wayState(),s=Math.max(0,q.s-1);LS.set(wayKey(),{v:VER,s,m:s});gpuPhase('way '+GCARD.backend+' goes back to step '+s)};
 function wayBegin(gl){if(!otherWay())return;gpuPhase('way '+GCARD.backend+', step '+wayStage());
   // DirectX gives a flat value of the first corner to the whole triangle, OpenGL that of the last one. To copy the latter, an extra stage was put into every single object. Here
