@@ -3,8 +3,8 @@
 // the wind (stormAir in materials/shaders.js: every haze and the sky ask it, so land and sky always fit together), far lightning lights them up from inside, and at night snow makes the
 // whole air brighter, as it really does
 // how much of the view one metre of a rain or snow storm takes. Normal rain: you see about 450 m, a thunderstorm 330 m, extreme rain 190 m, an extreme blizzard 130 m, and in gusts still less
-const stormFog=W=>Math.max(W.rain>0?.026*(1-Math.exp(-Math.pow(W.rain/2,1.3))):0,W.snow>0?.036*(1-Math.exp(-Math.pow(W.snow/2,1.3))):0),warmFog=f=>f*(f>.008?.15:.35);
-const NVFOG=.6;
+const stormFog=W=>Math.max(W.rain>0?.026*(1-Math.exp(-Math.pow(W.rain/2,1.3))):0,W.snow>0?.036*(1-Math.exp(-Math.pow(W.snow/2,1.3))):0),warmFog=f=>f*.40;
+const NVFOG=.8;
 // weather that no sun gets through
 const noSunW=W=>!!W&&(W.rain>=.9||W.snow>=1.6||(W.thunder||0)>1||W.dark>.6);
 const stormOf=W=>W?Math.max(sstep(.7,2,W.snow||0),sstep(.9,1.9,W.rain||0),sstep(.4,1.6,W.dust||0)*.9,(W.thunder||0)>1?.85:0,(W.dark||0)*.80):0,stormy=W=>(W.thunder||0)>1||W.snow>1.6||W.rain>1.6||W.dust>1.5;

@@ -736,12 +736,13 @@ vec3 gunC(int k,int i){
 float lea_(vec2 p){p=mat2(.82,.57,-.57,.82)*p;p+=(vec2(vn(p*.8),vn(p*.8+7.3))-.5)*1.3;p.x*=.62;float a=vn(p),b=vn(p*2.1+4.7);return (1.-abs(a*2.-1.))*.62+b*.38;}
 uniform sampler2D lwT;uniform mat3 lwC,lwG;uniform vec4 lwK;
 // the world as a lens mirrors it: the small picture of what lies behind you, beside it the plain colours of sky and land
-vec3 lsky(vec3 d){vec3 s=mix(fogC,zen,smoothstep(.02,.65,d.y));return mix(gndC*.55+fogC*.10,s,smoothstep(-.05,.04,d.y));}
-vec3 lworld(vec3 d){vec3 k=lwC*d,s=lsky(d);if(lwK.x<.5||k.z>-.08)return s;vec2 u=k.xy/(-k.z*lwK.yz);float e=max(abs(u.x),abs(u.y));if(e>1.)return s;vec3 c=textureLod(lwT,u*.5+.5,.7).rgb;return mix(min(c,vec3(30.)),s,smoothstep(.82,1.,e));}
+vec3 lsky(vec3 d){vec3 s=mix(fogC,zen,smoothstep(.02,.65,d.y));return mix(gndC*.55+fogC*.10,s,smoothstep(-.12,.10,d.y));}
+// the small picture ends somewhere: beyond its edge it goes on mirrored and softer, so there is no line in the glass where it stops. It is never brighter than the air of this moment allows
+vec3 lworld(vec3 d){if(lwK.x<.5)return lsky(d);vec3 k=lwC*d;vec2 u=k.xy/(max(abs(k.z),.28)*lwK.yz);float e=max(abs(u.x),abs(u.y));u=vec2(abs(mod(u.x-1.,4.)-2.)-1.,clamp(u.y,-.96,.96));const vec3 L_=vec3(.3,.59,.11);vec3 c=min(textureLod(lwT,u*.5+.5,.7+3.*smoothstep(.75,2.2,e)).rgb,vec3(30.));float av=dot(textureLod(lwT,vec2(.5),9.).rgb,L_),rf=max(dot(fogC,L_),max(dot(zen,L_),dot(gndC,L_)*.5));return c*min(1.,2.2*rf/max(av,1e-5));}
 // the cross deep inside: thin lines, thick posts outside, small marks. q: -1 to 1 over the bright spot, w: width of a point
 float lcross(vec2 q,float w){vec2 a=abs(q);float t=.016+w*.5,p=.050+w*.5,l=max((1.-smoothstep(t,t+w,a.x))*step(a.y,.96),(1.-smoothstep(t,t+w,a.y))*step(a.x,.96)),s=max((1.-smoothstep(p,p+w,a.x))*smoothstep(.50-w,.50+w,a.y),(1.-smoothstep(p,p+w,a.y))*smoothstep(.50-w,.50+w,a.x));vec2 m=abs(fract(q*8.+.5)-.5)/8.;float d=max((1.-smoothstep(.022,.022+w,length(vec2(q.x,m.y))))*step(a.y,.46),(1.-smoothstep(.022,.022+w,length(vec2(m.x,q.y))))*step(a.x,.46));return max(max(l*.9,s),d*.9);}
 vec3 lens_(vec3 c0,vec3 V,vec3 on_,vec3 wn_,float px){bool oc=on_.z<0.;vec2 e=on_.xy/max(abs(on_.z),.3)/.26;float r=length(e),w=clamp(px/.017,.004,.5);vec3 n=normalize(wn_),ax=lwG[2]*(oc?-1.:1.),sd=n-ax*dot(n,ax),n2=normalize(ax-sd*1.5),r1=reflect(-V,n),r2=reflect(-V,n2);
- float fr=.10+.90*pow(1.-clamp(dot(n,V),0.,1.),4.),hd=oc?1.-.55*smoothstep(.962,.988,dot(r1,V)):1.;/* your own head stands dark in the middle */
+ float fr=.10+.90*pow(1.-clamp(dot(n,V),0.,1.),4.),hd=oc?1.-.45*smoothstep(.90,.995,dot(r1,V)):1.;/* your own head stands dark in the middle */
  vec3 a1=lworld(r1)*hd,a2=lworld(r2),co_=mix(vec3(.50,.30,.72),vec3(.24,.55,.40),smoothstep(.15,1.05,r+.35*e.y));
  vec3 o=a1*co_*(.25+fr*.8)+a2*vec3(.10,.17,.12);
  // the tube behind the glass: rings of light on black, moved against each other

@@ -143,7 +143,7 @@ class Renderer{
     this.job('glass and marks');this.pts.draw(S);this.job('smoke and fire');
     // what follows has a blur of its own already: rotors, tracer rounds, rain and snow
     if(ta)this.steady(S);if(mo||ta){if(mo)this.moBlur(S);if(!S.thN)this.sb.draw(S);if(this.oN&&!S.xray)this.overlay(1.6)}
-    if(!S.thN)this.splash(S);this.job('splashes');this.falling(S);this.job('falling snow or rain');if(S.lines){gl.useProgram(this.pO.p);gl.uniformMatrix4fv(this.pO.u.VP,false,this.VP);gl.uniform1f(this.pO.u.hdr,.25+E.skyC[1]);gl.bindVertexArray(this.lV.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.lV.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,this.lBuf,0,S.lines*14);gl.drawArrays(gl.LINES,0,S.lines*2)}
+    this.splash(S);this.job('splashes');this.falling(S);this.job('falling snow or rain');if(S.lines){gl.useProgram(this.pO.p);gl.uniformMatrix4fv(this.pO.u.VP,false,this.VP);gl.uniform1f(this.pO.u.hdr,.25+E.skyC[1]);gl.bindVertexArray(this.lV.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.lV.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,this.lBuf,0,S.lines*14);gl.drawArrays(gl.LINES,0,S.lines*2)}
     gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthRange(0,1);
     this.aroundKeep(S);if(S.view===2)this.sky.cube.show(S);
     if(S.lens)this.lensBlur(S);const A=this.main;if(S.view===3){if(po)this.quad(this.pA,{f:A.fc,w:this.W,h:this.H},[['A',this.ao1.t],['D',A.d]],u=>{gl.uniform1i(u.m,1);gl.uniform2f(u.nf,this.near,this.far)});else{gl.bindFramebuffer(gl.FRAMEBUFFER,A.f);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT)}}
