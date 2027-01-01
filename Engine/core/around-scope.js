@@ -21,7 +21,7 @@ void main(){vec2 u=q*.5+.5;vec4 s=vec4(0);
     try{P=M4.persp(2*Math.atan(tan),asp,this.near,this.far);this.P=P;this.VP=M4.mul(P,V0);this.pl=this.planes(this.VP);this.W=w;this.H=h;this.cN_=0;const S2=Object.assign({},S,{mir:1,acc:-1});put();
       gl.bindFramebuffer(gl.FRAMEBUFFER,to.f);gl.viewport(0,0,w,h);gl.disable(gl.SCISSOR_TEST);gl.depthRange(.06,1);gl.depthMask(true);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.frontFace(gl.CCW);
       const e=S.eye,z=P[5]*h*.5,far_=q=>{if(!q.bb)return true;const r=Math.hypot(q.bb[3]-q.bb[0],q.bb[4]-q.bb[1],q.bb[5]-q.bb[2])/2;return q.k>1||r*z>3*Math.hypot(q.f[12]-e[0],q.f[13]-e[1],q.f[14]-e[2])},Q=this.list.filter(q=>q.mat!==7&&q.mat!==4&&(q.mat===1||far_(q)));this.upload(Q);
-      for(const[k,a]of[['STD',[0,2,3]],['FOL',[5]],['GROUND',[1]]]){const L=Q.filter(q=>a.includes(q.mat));if(!L.length)continue;this.uni(this.pr[k],S2,this.VP);if(k==='FOL')gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);for(const q of L)this.draw(q)}
+      for(const[k,a]of[['STD',[0,2,3]],['FOL',[5]],['GROUND',[1]]]){const L=Q.filter(q=>a.includes(q.mat));if(!L.length)continue;this.uni(this.pr[k],S2,this.VP);if(k==='FOL'&&this.pr.FOL.u.nrL)gl.uniform1f(this.pr.FOL.u.nrL,S.glassN?0:1);if(k==='FOL')gl.disable(gl.CULL_FACE);else gl.enable(gl.CULL_FACE);for(const q of L)this.draw(q)}
       gl.disable(gl.CULL_FACE);this.ft.draw(S2,0);this.turfSmall?.(S2);
       // the sky behind it, then the land far away
       if(this.ready(this.pK)){const E=S.env,V=V0;this.uni(this.pK,S2,this.VP);const k=this.pK.u;gl.uniform3f(k.X,V[0],V[4],V[8]);gl.uniform3f(k.Y,V[1],V[5],V[9]);gl.uniform3f(k.Z,V[2],V[6],V[10]);gl.uniform2f(k.tn,1/P[0],1/P[5]);gl.uniform2f(k.of,P[8],P[9]);gl.uniform1f(k.stars,0);this.sky.bind(this.pK,E);gl.uniform1f(k.night,E.night?1:0);gl.uniform1f(k.fl,S.flash||0);gl.uniform3fv(k.bD,S.boltD||[0,1,0]);gl.enable(gl.DEPTH_TEST);gl.depthRange(1,1);gl.bindVertexArray(this.eV);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthRange(.06,1)}
@@ -31,7 +31,7 @@ void main(){vec2 u=q*.5+.5;vec4 s=vec4(0);
     return P};
   // a new small view while you look through the glass
   R.aroundSee=function(S){if(!S.wide||!this.scp||this.scp[3]>2.5||this.arBad)return;const A=AROUND,W=this.ar_||(this.ar_={}),V0=this.V,t=performance.now();if(W.ok&&S.time<W.at)W.ok=0;
-    if(W.ok&&!0){const C=W.C,c=C[6]*V0[2]+C[7]*V0[6]+C[8]*V0[10],mv=Math.hypot(S.eye[0]-W.e[0],S.eye[1]-W.e[1],S.eye[2]-W.e[2]);if(c>Math.cos(A.turn)&&mv<A.walk&&S.time-W.at<A.old)return;if(t-(W.t||0)<Math.min(900,Math.max(A.wait*1000,(this.arMs||0)*8)))return}
+    if(W.ok&&!W.tmp){const C=W.C,c=C[6]*V0[2]+C[7]*V0[6]+C[8]*V0[10],mv=Math.hypot(S.eye[0]-W.e[0],S.eye[1]-W.e[1],S.eye[2]-W.e[2]);if(c>Math.cos(A.turn)&&mv<A.walk&&S.time-W.at<A.old)return;if(t-(W.t||0)<Math.min(900,Math.max(A.wait*1000,(this.arMs||0)*8)))return}
     if(!need_(this,W))return;const w=A.w,h=A.h,gl=this.gl;if(!W.o)W.o=this.target(W.s,w,h,this.hdr?gl.RGBA16F:gl.RGBA8,this.hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,true);W.t=t;
     const P=this.small(S,W.o,A.tan*A.wide,this.asp||this.W/this.H,S.wide);if(!P&&!this.arBad){this.arBad=1;this.arWhy=this.smWhy}
     if(P)try{take(this,W,W.o.t,W.o.d,V0,P,S)}catch(e){this.arBad=1;this.arWhy=String(e?.message||e).slice(0,70)}this.arMs=performance.now()-t;this.arN=(this.arN||0)+1};

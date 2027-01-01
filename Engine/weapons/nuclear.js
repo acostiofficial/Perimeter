@@ -14,7 +14,7 @@ Object.assign(Ride.prototype,{
   silo(dt,I){const G=this.G,p=G.p,rig=NKRIG[this.T.rig],Tb='T'+rig.w.slice(1);this.nk??=this.D.nuke;this.el??=this.b.t===rig.id?0:1;this.elw??=this.el;const on=this.on&&!p.dead&&G.state==='run',go=on&&Math.abs(I.my||0)>.05;
     // it does not drive with the tubes up: they come down first
     if(go&&this.elw){this.elw=0;if(this.shot){this.shot=null;G.say('Launch cancelled. '+Tb+' coming down',2)}else G.say(Tb+' coming down',1.8)}
-    if(this.el!==this.elw){this.el=clamp(this.el+Math.sign(this.elw-this.el)*dt/rig.up,0,1);if((this.hy=(this.hy||0)-dt)<0){this.hy=.55;G.fx('hitmetal',{at:[this.x,this.y+2,this.z],v:.2,rate:.4});G.snd.noise(.5,240,90,.16)}if(this.el===this.elw)G.fx('hitmetal',{at:[this.x,this.y+2,this.z],v:.8,rate:.5})}
+    if(this.el!==this.elw){this.el=clamp(this.el+Math.sign(this.elw-this.el)*dt/rig.up,0,1);if((this.hy=(this.hy||0)-dt)<0){this.hy=.55;G.fx('hitmetal',{at:[this.x,this.y+2,this.z],v:.2,rate:.4});G.noiseAt([this.x,this.y+2,this.z],.5,240,90,.16,6)}if(this.el===this.elw)G.fx('hitmetal',{at:[this.x,this.y+2,this.z],v:.8,rate:.5})}
     const t=this.el>.5?rig.id+'up':rig.id;if(this.b.t!==t){this.b.t=t;G.w.ver++}
     // on a phone you turn towards the target, and looking up or down sets how far it is
     if(on&&!G.desk&&!this.shot&&!G.icbm&&this.nk>0){const d=this.safe()+4+clamp((p.pitch+.6)/.7,0,1)*440,E=LIM-3,s=Math.sin(p.h),c=Math.cos(p.h),f=Math.min(d,s>0?(E-this.x)/s:s<0?(-E-this.x)/s:1e9,c>0?(E-this.z)/c:c<0?(-E-this.z)/c:1e9);this.tg={x:this.x+s*f,z:this.z+c*f}}
@@ -32,7 +32,7 @@ Object.assign(Ride.prototype,{
     this.shot={x:clamp(T.x,-LIM+2,LIM-2),z:clamp(T.z,-LIM+2,LIM-2),t:3};if(this.el<1){this.elw=1;G.say('Raising the '+NKRIG[this.T.rig].w,2)}},
   fire_(S){const G=this.G,w=G.w,g=NKRIG[this.T.rig],pw=this.D.pow,i=--this.nk,[x,y]=g.T[i%g.T.length],M=M4.mul(this.b._m,nkPose('mlt',1,g)),a=mpt(M,[x,y,g.z]),b=[S.x,w.h(S.x,S.z),S.z],d=Math.hypot(b[0]-a[0],b[2]-a[2]),H=170+d*.22;
     G.icbm={a,b,H,g,pw,t:0,T:7.5+d/75,n:0,u:0,p:[...a],d:[0,1,0],todo:[...new Set(w.M.obj.filter(o=>!o._gone&&Math.hypot(o.x-b[0],o.z-b[2])<NKALL*pw&&ruinOf(o)).map(o=>wreckId(o.t)))].concat(g.m)};need(g.m);
-    G.fx('boom',{at:a,rate:1.25,v:1.1});G.sx?.has('shot_salvo')?G.fx('shot_salvo',{at:a,rate:.6,v:1.5,max:2000}):G.fx('shot_sniper',{at:a,rate:.4,v:1.2});G.snd.noise(1.6,900,60,.9);const m=mpt(M,[x,y,g.mouth]);for(let j=0;j<26*g.s;j++)G.smoke(m[0]+rnd(-.4,.4)*g.s,m[1]+rnd(0,1.5)*g.s,m[2]+rnd(-.4,.4)*g.s,rnd(.8,1.7)*Math.sqrt(g.s),[rnd(-3,3),rnd(2,13),rnd(-3,3)],.75);if(G.p.shk!==undefined)G.p.shk=.55;this.tg=null;G.say('Missile away',3);for(const g of G.guards)if(!g.dead&&Math.hypot(g.x-this.x,g.z-this.z)<130)g.alert(this.x,this.z,true)}
+    G.fx('boom',{at:a,rate:1.25,v:1.1});G.sx?.has('shot_salvo')?G.fx('shot_salvo',{at:a,rate:.6,v:1.5,max:2000}):G.fx('shot_sniper',{at:a,rate:.4,v:1.2});G.noiseAt(a,1.6,900,60,.9,24);const m=mpt(M,[x,y,g.mouth]);for(let j=0;j<26*g.s;j++)G.smoke(m[0]+rnd(-.4,.4)*g.s,m[1]+rnd(0,1.5)*g.s,m[2]+rnd(-.4,.4)*g.s,rnd(.8,1.7)*Math.sqrt(g.s),[rnd(-3,3),rnd(2,13),rnd(-3,3)],.75);if(G.p.shk!==undefined)G.p.shk=.55;this.tg=null;G.say('Missile away',3);for(const g of G.guards)if(!g.dead&&Math.hypot(g.x-this.x,g.z-this.z)<130)g.alert(this.x,this.z,true)}
 });
 {const S=Ride.prototype.step;Ride.prototype.step=function(dt){if(!this.D.nuke)return S.call(this,dt);const I=this.G.in,my=I.my,mx=I.mx;this.silo(dt,I);if(this.on&&(this.el>.01||this.elw)){I.my=0;I.mx=0}S.call(this,dt);if(this.on){I.my=my;I.mx=mx}}}
 
@@ -43,7 +43,7 @@ Object.assign(Play.prototype,{
   missile(dt){const I=this.icbm,R=this.R;I.t+=dt;if((I.nd=(I.nd||0)-dt)<0&&I.todo.length){I.nd=.17;need(I.todo.pop())}
     // thrown out of the tube, a moment without fire, then it burns
     const cold=I.g.c,U=I.g.rise,k=I.g.s,L=v3.add(I.a,[0,U,0]);let q;if(I.t<cold){const u=I.t/cold;q=[I.a[0],I.a[1]+U*(1-(1-u)*(1-u)),I.a[2]]}else{const s=clamp((I.t-cold)/(I.T-cold),0,1),u=.12*s+.88*Math.pow(s,1.75),v=1-u,P=[L,v3.add(L,[0,I.H*1.25,0]),[I.b[0],I.b[1]+I.H*1.45,I.b[2]],I.b];q=[0,1,2].map(i=>v*v*v*P[0][i]+3*v*v*u*P[1][i]+3*v*u*u*P[2][i]+u*u*u*P[3][i]);if(s>=1){this.detonate(I.b,I.pw);return}
-      if(!I.lit){I.lit=1;this.fx('boom',{at:q,rate:.8,v:1.2});this.snd.noise(2.6,1300,80,.9);if(this.p.shk!==undefined)this.p.shk=.4}}
+      if(!I.lit){I.lit=1;this.fx('boom',{at:q,rate:.8,v:1.2});this.noiseAt(q,2.6,1300,80,.9,26);if(this.p.shk!==undefined)this.p.shk=.4}}
     const d=v3.sub(q,I.p),l=Math.hypot(...d);if(l>1e-4)I.d=v3.norm(v3.mix(I.d,v3.mul(d,1/l),Math.min(1,dt*9)));
     if(I.lit&&s0(I)<.62){I.n+=l;const st=clamp(l*2,1.6,5)*(k>1?1.5:1);while(I.n>st){I.n-=st;const e=v3.add(q,I.d,-4*k-I.n);R.puff({x:e[0]+rnd(-.4,.4),y:e[1],z:e[2]+rnd(-.4,.4),vx:-I.d[0]*6+rnd(-1,1),vy:-I.d[1]*6+rnd(-1,1),vz:-I.d[2]*6+rnd(-1,1),size:rnd(1.6,2.4)*k,grow:rnd(2,3.2)*k,gd:.5,life:rnd(3.4,5.6),r:.8,g:.79,b:.77,a:.55,add:4+rnd(.98),drag:1.2,up:.1,wx:.5})}}
     I.p=q;if(I.T-I.t<2.4&&!I.fall){I.fall=1;for(let i=0;i<3;i++)this.fx('whiz',{at:I.b,delay:i*.55,rate:.34+.05*i,v:3,max:900})}},

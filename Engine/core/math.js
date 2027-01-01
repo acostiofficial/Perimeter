@@ -35,7 +35,7 @@ const v3={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b,k=1)=>[a[0]+b[0]*k
 class Mesh{
   constructor(mt=0){this.f=[];this.c=[];this.n=0;this.mt=mt;this.fix=false}
   use(col,o){this.mt=o&&o.mt!==undefined?o.mt:this.fix?this.mt:Mesh.CM.has(col)?Mesh.CM.get(col):0}
-  vert(p,n,u,v,col,lit=1){this.f.push(p[0],p[1],p[2],n[0],n[1],n[2],u,v);this.c.push(((lit?this.mt+1:0)<<24|(col&255)<<16|(col>>8&255)<<8|(col>>16&255))>>>0);this.n++}
+  vert(p,n,u,v,col,lit=1){let mt_=this.mt;if(!lit&&Mesh.dark&&col!==0xff9a3c&&col!==0xcfe2ff){/* lamps of a vehicle: dark glass (human-player/lights-off.js) */lit=1;mt_=13;col=(col>>16&255)*.42<<16|(col>>8&255)*.42<<8|(col&255)*.42}this.f.push(p[0],p[1],p[2],n[0],n[1],n[2],u,v);this.c.push(((lit?mt_+1:0)<<24|(col&255)<<16|(col>>8&255)<<8|(col>>16&255))>>>0);this.n++}
   tri(a,b,c,col,k,lit=1){let n=v3.cross(v3.sub(b,a),v3.sub(c,a));const l=Math.hypot(...n);if(l<1e-9)return;n=v3.mul(n,1/l);if(k&&v3.dot(n,v3.sub(a,k))<0){n=v3.mul(n,-1);[b,c]=[c,b]}
     this.vert(a,n,0,0,col,lit);this.vert(b,n,0,0,col,lit);this.vert(c,n,0,0,col,lit)}
   quad(a,b,c,d,col,k,lit){this.tri(a,b,c,col,k,lit);this.tri(a,c,d,col,k,lit)}

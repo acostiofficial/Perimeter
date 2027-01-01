@@ -79,7 +79,7 @@ Object.assign(Train.prototype,{
   P.rideStep=function(dt){return this.p.ride.trn?this.trainHands(dt):rideStep.call(this,dt)};
   P.getOut=function(f){return this.p.ride?.trn?this.leaveTrain(f):getOut.call(this,f)};
   P.rcam=function(){return this.p.ride?.trn?this.trainCam():rcam.call(this)};
-  P.rideKeys=function(){const r=this.p.ride;if(r.trn)return r.cab?[['Drive','W'],['Brake, back','S'],['Stop hard','Space'],['Horn','H'],['Lights','O'],['View','V'],['Get out','E']]:[['Other side','A D'],['Other seat','W S'],['Stand, sit','Space'],['View','V'],['Get out','E']];const k=rideKeys.call(this);if(!r.lift&&!r.D.jet)k.splice(Math.max(0,k.length-1),0,...(r.fly?[]:[['Horn','H']]),['Lights','O']);return k};
+  P.rideKeys=function(){const r=this.p.ride;if(r.trn)return r.cab?[['Drive','W'],['Brake, back','S'],['Stop hard','Space'],['Horn','H'],['Lights','O'],['View','V'],['Get out','E']]:[['Other side','A D'],['Other seat','W S'],['Stand, sit','Space'],['View','V'],['Get out','E']];const k=rideKeys.call(this);if(!r.lift)k.splice(Math.max(0,k.length-1),0,...(r.fly||r.D.jet?[]:[['Horn','H']]),['Lights','O']);return k};
   P.stepTrains=function(dt){const r=stepTrains.call(this,dt);this.trainSync();return r};
   P.step=function(dt){step.call(this,dt);if(this.state==='run')this.hornStep(dt);else if(this.sx?.mo?.hornme)this.sx.let('hornme')};
   P.hoot=function(t,x,v){/* the driver in the cab sounds the horn himself */if(t.drv&&x)return;return hoot.call(this,t,x,v)};

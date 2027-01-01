@@ -4,17 +4,17 @@
 // pictures like everything else (core/steady.js, core/film-picture.js). The last step (warm in materials/shaders.js) only adds what is hot and gives it its colours
 const FTHW=`#version 300 es
 precision highp float;precision highp int;in vec2 q;out vec4 o;uniform sampler2D S,D;uniform vec4 tv;uniform vec2 nf;
-float lz(float z){z=(min(z,.99999)-.06)/.94*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));}
+float lz(float z){z=(min(z,.9999995)-.06)/.94*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));}
 float li(vec3 c){return pow(1.-exp(-max(dot(c,vec3(.36,.50,.14)),0.)*tv.y*2.7),.85);}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(D,0)-1;float z=texelFetch(D,p,0).r,uy=q.y*.5+.5,y;
  // the sky: cold, a little warmer where there is much air before it
- if(z>.99999){y=mix(.05+.05*(1.-uy),.13,clamp((1.-exp(-900.*tv.z))*mix(1.,.55,smoothstep(.45,1.,uy)),0.,1.)*mix(.35,.70,smoothstep(.0004,.002,tv.z)));/* clouds are warmer than the clear sky: they are seen as in night vision */{vec3 c=texelFetch(S,p,0).rgb;if(dot(c,c)<1e8){float b_=max(c.b,1e-5),g_=1.-smoothstep(.18,.52,(b_-c.r)/b_);y+=g_*(.02+.15*li(c));}}o=vec4(vec3(y),1);return;}
+ if(z>.9999995){y=mix(.05+.05*(1.-uy),.13,clamp((1.-exp(-900.*tv.z))*mix(1.,.55,smoothstep(.45,1.,uy)),0.,1.)*mix(.35,.70,smoothstep(.0004,.002,tv.z)));/* clouds are warmer than the clear sky: they are seen as in night vision */{vec3 c=texelFetch(S,p,0).rgb;if(dot(c,c)<1e8){float b_=max(c.b,1e-5),g_=1.-smoothstep(.18,.52,(b_-c.r)/b_);y+=g_*(.02+.15*li(c));}}o=vec4(vec3(y),1);return;}
  vec3 c=texelFetch(S,p,0).rgb;if(!(dot(c,c)<1e8))c=vec3(0);bool w=z<.06;float f=w?.5:lz(z),l=li(c),n=0.,k=0.;vec2 g=vec2(1e9);
  // the neighbours, but only those that belong to the same thing
- for(int i=0;i<4;i++){ivec2 e=clamp(p+ivec2(i<2?i*2-1:0,i<2?0:i*2-5),ivec2(0),m);float d=texelFetch(D,e,0).r;if(d>.99999||(d<.06)!=w)continue;float r=w?.5:lz(d),a=abs(r-f);if(i<2)g.x=min(g.x,a);else g.y=min(g.y,a);if(a>f*.03+.15)continue;n+=li(min(texelFetch(S,e,0).rgb,vec3(60)));k+=1.;}
+ for(int i=0;i<4;i++){ivec2 e=clamp(p+ivec2(i<2?i*2-1:0,i<2?0:i*2-5),ivec2(0),m);float d=texelFetch(D,e,0).r;if(d>.9999995||(d<.06)!=w)continue;float r=w?.5:lz(d),a=abs(r-f);if(i<2)g.x=min(g.x,a);else g.y=min(g.y,a);if(a>f*.03+.15)continue;n+=li(min(texelFetch(S,e,0).rgb,vec3(60)));k+=1.;}
  if(k>0.){n/=k;l=clamp(l+(l-n)*.12,0.,1.);}
  // ridges, rocks and crowns stand out from what is around them, the more the farther away they are, as in night vision
- if(!w){float a=0.,b=0.,R_=max(3.,float(m.y)*.010);for(int i=0;i<8;i++){float t=float(i)*.7854+.4;ivec2 e=clamp(p+ivec2(vec2(cos(t),sin(t))*R_*((i&1)==0?1.:.55)),ivec2(0),m);float d=texelFetch(D,e,0).r;if(d>.99999||d<.06||abs(lz(d)-f)>f*.45+6.)continue;a+=li(min(texelFetch(S,e,0).rgb,vec3(60)));b+=1.;}
+ if(!w){float a=0.,b=0.,R_=max(3.,float(m.y)*.010);for(int i=0;i<8;i++){float t=float(i)*.7854+.4;ivec2 e=clamp(p+ivec2(vec2(cos(t),sin(t))*R_*((i&1)==0?1.:.55)),ivec2(0),m);float d=texelFetch(D,e,0).r;if(d>.9999995||d<.06||abs(lz(d)-f)>f*.45+6.)continue;a+=li(min(texelFetch(S,e,0).rgb,vec3(60)));b+=1.;}
   if(b>1.)l+=clamp(l-a/b,-.20,.20)*mix(.45,1.7,smoothstep(150.,1200.,f));l=pow(clamp(l,0.,1.),mix(.90,.68,smoothstep(300.,1800.,f)));}
  float gr=clamp((c.g-max(c.r,c.b))/max(c.g,1e-4)*2.,0.,1.);
  if(w)y=.10+.42*l;else{y=.045+.55*l;
