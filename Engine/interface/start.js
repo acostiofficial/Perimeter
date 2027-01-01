@@ -20,7 +20,7 @@ async function open3D(){if(opening)return;opening=true;open3D.t0=performance.now
     if(GCARD.weak&&onWindows())A.toast('Your browser does not use your strong graphics card. See Mission, Graphics card');else if(R.go.found)A.toast('Switched off, because the graphics card stopped: '+PARTS[R.go.found]);else if(R.soft)A.toast('Lighter picture today, because the graphics card stopped');else if(bad)A.toast('Opened carefully, because the last start did not finish');setTimeout(()=>LS.del('starting'),4000);
     if(lv>1&&!R.compat){let n=0;const up=()=>{if(A.lost||A.auto||A.gq||A.lv)return;A.busy=2;if(R.gs>3)A.level(lv-1,1);else if(n++<40)setTimeout(up,250)};setTimeout(up,1500)}
     setTimeout(()=>A.setTex(),A.touchUI?1500:700);
-    const loop=ms=>{requestAnimationFrame(loop);if(!A.manual&&!A.lost&&!document.hidden)A.safe(ms)};requestAnimationFrame(loop)}
+    const loop=ms=>{requestAnimationFrame(loop);if(!A.manual&&!A.lost&&!document.hidden&&!SIDE.start())A.safe(ms)};requestAnimationFrame(loop)}
   catch(e){console.error(e);if(!e.software&&!(!e.lost&&/^(Reference|Type|Syntax|Range)Error$/.test(e.name||''))/* a mistake in the game itself says nothing about the card */&&!compatibilityNeeded(GCARD.backend,GCARD.weak)){LS.del('level');LS.set('cap',{v:0,t:Date.now()});}go(0);bar.parentElement.hidden=true;
     // the card reset half-way: start the page again by itself, a few times at most
     if(e.lost){const n=(LS.get('retry')||0)+1;LS.set('retry',n);if(n<4){say('The graphics card reset. Starting again.');setTimeout(()=>location.reload(),1500);return}LS.del('retry')}

@@ -512,7 +512,7 @@ void main(){if(uv.x>.5){float e=max(abs(wp.x),abs(wp.z));
   for(int i=0;i<4;i++)if(bN[i].w>0.&&distance(pw,bN[i].xy)<bN[i].z*1.4){float q=distance(pw,bN[i].xy)+(vn(pw*.055)-.5)*24.+(vn(pw*.38)-.5)*6.,s=bN[i].w*smoothstep(bN[i].z*1.1,bN[i].z*.8,q);vec3 ash=mix(vec3(.030,.027,.024),vec3(.15,.135,.115),smoothstep(.34,.78,vn(pw*.17+3.)*.55+vn(pw*1.1)*.3+vn(pw*4.3)*.15));A=mix(A,ash*(.55+1.6*dot(A,vec3(.33))),s*.95);ro=mix(ro,.95,s);}
   if(snowy>0.||mdA.y>0.){float am=max(snA,mdA.y),q=nz2(pw,13.)*.5+nz(pw+21.,3.1)*.32+vn(pw*1.3)*.18,sn_=snowy>0.?1.:0.,ro_=dd<90.?smoothstep(.45,.8,skyVis(wp,normalize(wn))):smoothstep(.45,.8,dayIn(wp)),
     cv=(nat*sn_*smoothstep(.02,.24,am+(q-.5)*.3)+(P.x+P.y)*smoothstep(.20,.66,am+(q-.5)*.9)+(P.z+P.w)*smoothstep(.30,.80,am+(q-.5)*.8)*.94)*ro_*(1.-st)*step(.01,am);
-    A=mix(A,sn_>.5?vec3(.80,.85,.90)*(.92+.13*q):vec3(.50,.325,.155)*(.84+.32*q),cv);ro=mix(ro,sn_>.5?.85:.95,cv);n=normalize(mix(n,normalize(wn),cv*.7));gtr*=1.-cv;
+    A=mix(A,sn_>.5?vec3(.80,.85,.90)*(.92+.13*q):vec3(.58,.415,.235)*(.84+.32*q),cv);ro=mix(ro,sn_>.5?.85:.95,cv);n=normalize(mix(n,normalize(wn),cv*.7));gtr*=1.-cv;
     if(qual>.5&&dd<700.){vec2 g=nzSlope(pw,8.)*.60*am;if(dd<160.)g+=nzSlope(pw+31.,2.2)*.10*am*(1.-smoothstep(70.,160.,dd));n=normalize(n-vec3(g.x,0.,g.y)*max(cv,nat*.8)*(1.-st)*(1.-smoothstep(300.,700.,dd)));}}
   if(mdA.x>0.){float q=nz2(pw,11.)*.55+nz(pw+9.,2.3)*.30+vn(pw*1.9)*.15,k=smoothstep(.68-.32*mdA.x,.80-.28*mdA.x,q)*nat*(1.-st)*(1.-sno);if(k>.01){A=mix(A,vec3(.105,.074,.046)*(.62+.75*vn(pw*3.1)),k*.88);ro=mix(ro,.62,k);gtr*=1.-k;
     if(qual>.5&&dd<60.){vec2 g=nzSlope(pw,.8)*.11+nzSlope(pw+3.,.22)*.03;n=normalize(n-vec3(g.x,0.,g.y)*k*(1.-smoothstep(25.,60.,dd)));}}}
@@ -636,10 +636,22 @@ void main(){int f_=int(im.x+.5);vec3 X,Y,Z;float t_=floor(im.y+mix(.485,.515,ign
 #elif defined(BERM)
 // what a wheel or track has pushed up beside it. bC.w 1: loose snow, lumpy, with soft light through it; 2: wet mud, also on the bottom of the groove; 3: sand
 uniform vec4 bC;
+uniform highp sampler2D lsH,lsC;uniform highp vec4 lsW,lsD;/* the living sand (map/living-sand.js) */highp vec4 ls_(highp vec2 p){highp vec2 d=abs(p-lsW.xy);if(max(d.x,d.y)<lsW.z)return textureLod(lsH,p*lsD.w,0.);d=abs(p-lsD.xy);if(max(d.x,d.y)<lsD.z)return vec4(textureLod(lsC,p/163.84,0.).rg,0,0);return vec4(0);}
+uniform sampler2D lsR;uniform vec4 lsT;// the wind's ripples; direction of the wind, are there ripples, time
 void main(){float dd=length(eye-wp);vec3 V=normalize(eye-wp),n=co.z>.5?normalize(wn):normalize(cross(dFdx(wp),dFdy(wp)));n*=sign(n.y+1e-4);nzP=max(length(dFdx(wp.xz)),length(dFdy(wp.xz)));float k=1.-smoothstep(12.,45.,dd),b=vn(wp.xz*6.)*.6+vn(wp.xz*19.)*.4;bool fl=uv.x<.5,mud=bC.w>1.5&&bC.w<2.5;
   if(co.z>1.5&&(co.w>.001||co.y<.012))discard;if(b<smoothstep(1.7,2.7,uv.x)*.72||mud&&b<1.-co.y*1.6)discard;
-  if(qual>.5){vec2 g=nzSlope(wp.xz,.55)*.10+nzSlope(wp.xz+7.,.16)*(mud?.055:.030);n=normalize(mix(n,vec3(0,1,0),co.z>.5?0.:.30)-vec3(g.x,0.,g.y)*k*(bC.w>2.5?1.:2.));}
-  vec3 A=mud?vec3(.105,.073,.045)*(.60+.75*b):bC.w>2.5?bC.rgb*(.86+.24*b):vec3(.80,.85,.90)*(.90+.14*b);float ro=mud?mix(.60,.34,fl?.45+.55*b:b*.5):bC.w>2.5?.95:.85;
+  if(qual>.5){vec2 g=nzSlope(wp.xz,.55)*.10+nzSlope(wp.xz+7.,.16)*(mud?.055:.030);n=normalize(mix(n,vec3(0,1,0),co.z>.5?0.:.30)-vec3(g.x,0.,g.y)*k*(bC.w>2.5?.45:2.));}
+  float lt=0.,la=1e3,rp=0.,rh=.6;bool sa=bC.w>2.5;
+  if(qual>.5&&!mud&&co.z>.5){vec2 p=wp.xz,gx=dFdx(p),gy=dFdy(p);
+    if(co.z>1.5&&dd<150.){// what was pressed, pushed up and slid: its slope, and how freshly it was turned over
+      vec4 q=ls_(p);float e=max(lsW.w,nzP*.8);vec2 g=vec2(ls_(p+vec2(e,0)).r-ls_(p-vec2(e,0)).r,ls_(p+vec2(0,e)).r-ls_(p-vec2(0,e)).r)/(2.*max(e,.01));g*=1.-smoothstep(80.,150.,dd);n=normalize(vec3(n.x/max(n.y,.2)-g.x,1.,n.z/max(n.y,.2)-g.y));lt=clamp(q.g,0.,1.);if(q.b>.5)la=max(0.,lsT.w-q.b*4.);
+      if(lt>.02&&dd<14.){vec2 j=nzSlope(p,.10)*.05+nzSlope(p+5.,.045)*.028;n=normalize(n-vec3(j.x,0.,j.y)*lt*(1.-smoothstep(5.,14.,dd)));}}
+    if(lsT.z>.5&&dd<220.){vec2 w=lsT.xy,z=vec2(-w.y,w.x),u=vec2(dot(p,w),dot(p,z))+(vec2(nz2(p+13.,21.),nz2(p+31.,27.))-.5)*6.;vec2 ux=vec2(dot(gx,w),dot(gx,z))/6.,uy=vec2(dot(gy,w),dot(gy,z))/6.;
+      vec4 r=mix(textureGrad(lsR,u/6.,ux,uy),textureGrad(lsR,u/7.7+.37,ux*.78,uy*.78),smoothstep(.40,.60,nz2(p+77.,29.)));rp=smoothstep(.20,.50,nz2(p,41.)*.62+nz(p+5.,11.)*.38)*(1.-smoothstep(.10,.55,lt))*smoothstep(.70,.90,n.y)*(co.z>1.5?smoothstep(.02,.06,co.y):1.);
+      vec2 s=(r.rg-.5)*1.15*rp;s=w*s.x+z*s.y;n=normalize(vec3(n.x/max(n.y,.2)-s.x,1.,n.z/max(n.y,.2)-s.y));rh=mix(.6,r.b,rp);}}
+  vec3 A=mud?vec3(.105,.073,.045)*(.60+.75*b):bC.w>2.5?bC.rgb*(.95+.08*b)*(.90+.20*nz2(wp.xz+3.,17.)):vec3(.80,.85,.90)*(.90+.14*b);
+  if(sa){A*=.70+.30*smoothstep(.0,.42,rh)+.09*rh;/* freshly turned sand comes from below: darker, until the sun has dried it */A*=mix(vec3(1),vec3(.80,.775,.74),lt*(1.-smoothstep(25.,110.,la)))*mix(1.,.955,lt);if(dd<9.){float q=vn(wp.xz*230.)*.55+vn(wp.xz*520.+7.)*.45;A*=1.+(q-.5)*.34*(1.-smoothstep(2.5,9.,dd));}}else if(!mud)A*=mix(1.,.94,lt);
+  float ro=mud?mix(.60,.34,fl?.45+.55*b:b*.5):bC.w>2.5?.95:.85;
   if(qual>.5&&bC.w<1.5){sA_=.5;sW_=vec3(.27,.34,.43);sC_=vec3(.62,.86,1.);nR_=n;}
   vec3 c=fogIt(shade(A,n,V,ro,0.,0.,fl?.86:mix(.74,1.,smoothstep(0.,.8,co.x)),wp),V,dd);o=vec4(clamp(c,vec3(0),vec3(6e4)),mk_(aS_,0.));}
 #elif defined(GRS)
@@ -827,7 +839,7 @@ void main(){int id=int(co.a*255.+.5)-1;bool ins=id>=64&&id<128,raw=id>=128;id&=i
   // mud splashes up from the wheels and from the foot of walls; sand lies on what is flat and dusts everything low down
   if(mdA.x+mdA.y>0.&&!ins&&ti.a<-.01){vec3 u=normalize(wn);float q=vn(op.xz*2.7+op.y*2.1)*.6+vn(op.zx*8.+op.yx*6.)*.4;
    if(mdA.x>0.){float h=veh?.35+1.35*mdA.x:.10+.50*mdA.x,s=smoothstep(h,h*.25,op.y+(q-.5)*h*1.4)*smoothstep(.36,.54,q+.25*mdA.x)*(veh?1.:step(abs(u.y),.6))*min(1.,mdA.x*2.5);a=mix(a,vec3(.105,.073,.045)*(.65+.7*q),s*.92);me*=1.-s;ro=mix(ro,.55,s);}
-   if(mdA.y>0.){float s=max(smoothstep(.55,.92,u.y+(q-.5)*.45)*(veh?.50:.65),(1.-smoothstep(.2,1.6,op.y+(q-.5)*1.3))*(veh?.70:.40))*mdA.y*smoothstep(.3,.75,skyVis(wp,u));a=mix(a,vec3(.50,.325,.155)*(.82+.36*q),s*.85);me*=1.-s;ro=mix(ro,.93,s);}}
+   if(mdA.y>0.){float s=max(smoothstep(.55,.92,u.y+(q-.5)*.45)*(veh?.50:.65),(1.-smoothstep(.2,1.6,op.y+(q-.5)*1.3))*(veh?.70:.40))*mdA.y*smoothstep(.3,.75,skyVis(wp,u));a=mix(a,vec3(.58,.415,.235)*(.82+.36*q),s*.85);me*=1.-s;ro=mix(ro,.93,s);}}
   // dust on vehicles: matt on the lower third and on top. Rails: rolled bright on top, rust on the sides
   if(age&&veh&&id==0){float k=max((1.-smoothstep(.45,1.25,op.y+(vn(op.xz*2.3)-.5)*.4))*.75,smoothstep(.72,.95,Nf.y)*.45)*smoothstep(.25,.6,vn(op.xz*3.1+op.y*2.)*.7+vn(op.zx*9.+op.y*7.)*.4)*(1.-wet);ro=mix(ro,.92,k);}
   if(hi&&veh&&id==4&&dot(op-wp,op-wp)<1e-4&&!(Nf.y<.5&&Nf.y>-.5)&&Nf.y>0.){ro=.20+.12*vn(wp.xz*9.);}else if(hi&&veh&&id==4&&dot(op-wp,op-wp)<1e-4){ro=.9;me*=.15;a=mix(a,vec3(.145,.070,.035)*(.7+.6*vn(wp.xz*5.+wp.y*9.)),.75);}

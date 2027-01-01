@@ -10,7 +10,7 @@
 /* the Builder: the picture you chose is there from the first moment, before anything else is loaded */else try{const p=JSON.parse(localStorage.getItem("perimeter:cover"));if(typeof p==="string"&&p.length<720000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p))document.documentElement.style.setProperty("--poster","url("+p+")")}catch(e){}</script>
 </head>
 <body>
-<section id="cover"><div><div class="tx"><h1 class="haslogo" aria-label="Perimeter mission maker" data-logo>Perimeter</h1><p>Mission maker. Build a guarded base, then sneak into it in first person.</p><p id="ver" style="opacity:.75">Version 239 — Builder Workspace Update 154</p><p style="opacity:.6;font-size:12px">Trees: Realistic fir trees pack by <a href="https://sketchfab.com/lolipop_1707" target="_blank" rel="noopener" style="color:inherit">LOLIPOP</a>, dead trees: Coniferous Forest Assets Pack by <a href="https://sketchfab.com/dariiiii" target="_blank" rel="noopener" style="color:inherit">Dari</a>, grass: Grass With Dirt Patches Material by <a href="https://sketchfab.com/RBG_illustrations" target="_blank" rel="noopener" style="color:inherit">RBG_illustrations</a>, grass plants: Free Pack - Stylized Grass by <a href="https://sketchfab.com/polyone" target="_blank" rel="noopener" style="color:inherit">PolyOne Studio</a>, all CC BY 4.0, changed</p></div><button class="hot" id="cvGo">Open the editor</button><div id="ld" hidden><span id="ldt" role="status">Starting</span><i><b id="ldb"></b></i></div><p id="cvN" style="flex-basis:100%"></p></div></section>
+<section id="cover"><div><div class="tx"><h1 class="haslogo" aria-label="Perimeter mission maker" data-logo>Perimeter</h1><p>Mission maker. Build a guarded base, then sneak into it in first person.</p><p id="ver" style="opacity:.75">Version 240 — Builder Workspace Update 155</p><p style="opacity:.6;font-size:12px">Trees: Realistic fir trees pack by <a href="https://sketchfab.com/lolipop_1707" target="_blank" rel="noopener" style="color:inherit">LOLIPOP</a>, dead trees: Coniferous Forest Assets Pack by <a href="https://sketchfab.com/dariiiii" target="_blank" rel="noopener" style="color:inherit">Dari</a>, grass: Grass With Dirt Patches Material by <a href="https://sketchfab.com/RBG_illustrations" target="_blank" rel="noopener" style="color:inherit">RBG_illustrations</a>, grass plants: Free Pack - Stylized Grass by <a href="https://sketchfab.com/polyone" target="_blank" rel="noopener" style="color:inherit">PolyOne Studio</a>, all CC BY 4.0, changed</p></div><button class="hot" id="cvGo">Open the editor</button><div id="ld" hidden><span id="ldt" role="status">Starting</span><i><b id="ldb"></b></i></div><p id="cvN" style="flex-basis:100%"></p></div></section>
 <canvas id="gl" style="position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block" aria-label="3D view"></canvas><pre id="perfMonitor" hidden style="position:fixed;right:12px;top:44px;z-index:90;pointer-events:none;background:#102019e8;color:#eff8ec;margin:0;padding:8px 10px;border-radius:4px;font:11px/1.5 monospace;white-space:pre-wrap;max-width:90vw"></pre>
 
 <header id="bar" hidden><button id="mname" title="Mission settings"></button><button class="ic" id="undo" aria-label="Undo"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M8 4 3.500 8.500 8 13M4 8.500h9a5 5 0 0 1 0 10H8"/></svg></button><button class="ic" id="redo" aria-label="Redo"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.400"><path d="m14 4 4.500 4.500L14 13M18 8.500H9a5 5 0 0 0 0 10h5"/></svg></button><button id="exp">Export</button><button id="studioOpen" class="studio-button" hidden>Open</button><button id="studioSave" class="studio-button" title="Save this mission over itself (Ctrl+S)" hidden>Save</button><button id="studioClose" class="studio-button" hidden>Close</button><button id="play">Test play</button></header>
@@ -31,7 +31,7 @@
     <div id="studioToolBody"></div>
   </section>
   <div id="studioViewportBar"><div><button id="studioEdit" aria-pressed="true">Scene view</button><button id="studioPreview" aria-pressed="false">Game preview</button></div><button id="studioFit">Frame map</button></div>
-  <div id="studioStatus" role="status"><span id="studioMessage">Ready</span><span id="studioVersion">Builder 239</span></div>
+  <div id="studioStatus" role="status"><span id="studioMessage">Ready</span><span id="studioVersion">Builder 240</span></div>
 </div>
 <section id="studioHub" hidden aria-label="Projects"><div><h1 class="haslogo" aria-label="Perimeter Builder" data-logo>Perimeter</h1><p id="studioHubStatus">Project closed. Your changes are saved locally.</p><div class="studio-hub-actions"><button id="studioResume">Reopen last project</button><button id="studioImport">Open project archive</button><button id="studioNew">New mission</button></div><h3>Recent missions</h3><div id="studioRecent"></div></div></section>
 
@@ -220,6 +220,7 @@
 <script data-part="interface/quit.js" src="../Engine/interface/quit.js"></script>
 <script data-part="human-player/gamepad.js" src="../Engine/human-player/gamepad.js"></script>
 <script data-part="human-player/in-snow.js" src="../Engine/human-player/in-snow.js"></script>
+<script data-part="map/living-sand.js" src="../Engine/map/living-sand.js"></script>
 <script data-part="human-player/view-and-hand.js" src="../Engine/human-player/view-and-hand.js"></script>
 <script data-part="human-player/thermal.js" src="../Engine/human-player/thermal.js"></script>
 <script data-part="human-player/start-kit.js" src="../Engine/human-player/start-kit.js"></script>
@@ -260,6 +261,7 @@
 <script data-part="map/shared-time.js" src="../Engine/map/shared-time.js"></script>
 <script data-part="core/own-show.js" src="../Engine/core/own-show.js"></script>
 <script data-part="interface/real-speed.js" src="../Engine/interface/real-speed.js"></script>
+<script data-part="core/side-by-side.js" src="../Engine/core/side-by-side.js"></script>
 <script data-part="core/ground-parts.js" src="../Engine/core/ground-parts.js"></script>
 <script data-part="core/other-ways.js" src="../Engine/core/other-ways.js"></script>
 <script data-part="map/land-shadows.js" src="../Engine/map/land-shadows.js"></script>
