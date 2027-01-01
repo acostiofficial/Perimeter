@@ -1,5 +1,5 @@
 "use strict";
-// THE LENS OF A SCOPE WHILE YOU DO NOT LOOK THROUGH IT: it mirrors the world behind you, bent by the curved glass, once from its front and once, small and upside down, from the surface behind it, in the violet and green of its coating.
+// THE LENS OF A SCOPE WHILE YOU DO NOT LOOK THROUGH IT: it mirrors the world behind you, bent by the curved glass, very softly, in the blue of its coating.
 // Deep inside, the small bright spot of the picture stands with the cross in it; it wanders when the weapon moves, as in a real scope. lens_ in materials/shaders.js draws it. The world behind you is a small picture (simple models),
 // made anew only when you have turned or walked a good piece, never while you aim
 const LENSW=matchMedia('(pointer:coarse)').matches?{w:272,h:176,tan:1.15,turn:.60,walk:5,old:12000,unit:29}:{w:448,h:288,tan:1.15,turn:.42,walk:2.6,old:5000,unit:29};

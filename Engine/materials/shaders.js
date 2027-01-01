@@ -739,21 +739,31 @@ uniform sampler2D lwT;uniform mat3 lwC,lwG;uniform vec4 lwK;
 // the world as a lens mirrors it: the small picture of what lies behind you, beside it the plain colours of sky and land
 vec3 lsky(vec3 d){vec3 s=mix(fogC,zen,smoothstep(.02,.65,d.y));return mix(gndC*.55+fogC*.10,s,smoothstep(-.12,.10,d.y));}
 // the small picture ends somewhere: beyond its edge it goes on softer and softer, so there is no line in the glass where it stops. It is never brighter than the air of this moment allows
-vec3 lworld(vec3 d){if(lwK.x<.5)return lsky(d);vec3 k=lwC*d;vec2 u=k.xy/(max(-k.z,.16)*lwK.yz);float e=max(abs(u.x),abs(u.y));u=clamp(u,-.95,.95);const vec3 L_=vec3(.3,.59,.11);vec3 c=min(textureLod(lwT,u*.5+.5,.7+4.5*smoothstep(.70,1.6,e)).rgb,vec3(30.));float av=dot(textureLod(lwT,vec2(.5),9.).rgb,L_),rf=max(dot(fogC,L_),max(dot(zen,L_),dot(gndC,L_)*.5));return c*min(1.,2.2*rf/max(av,1e-5));}
+vec3 lworld(vec3 d,float b){if(lwK.x<.5)return lsky(d);vec3 k=lwC*d;vec2 u=k.xy/(max(-k.z,.16)*lwK.yz);float e=max(abs(u.x),abs(u.y));u=clamp(u,-.95,.95);const vec3 L_=vec3(.3,.59,.11);vec3 c=min(textureLod(lwT,u*.5+.5,.7+b+(4.5-b)*smoothstep(.70,1.6,e)).rgb,vec3(30.));float av=dot(textureLod(lwT,vec2(.5),9.).rgb,L_),rf=max(dot(fogC,L_),max(dot(zen,L_),dot(gndC,L_)*.5));return c*min(1.,2.2*rf/max(av,1e-5));}
 // the cross deep inside: thin lines, thick posts outside, small marks. q: -1 to 1 over the bright spot, w: width of a point
 float lcross(vec2 q,float w){vec2 a=abs(q);float t=.016+w*.5,p=.050+w*.5,l=max((1.-smoothstep(t,t+w,a.x))*step(a.y,.96),(1.-smoothstep(t,t+w,a.y))*step(a.x,.96)),s=max((1.-smoothstep(p,p+w,a.x))*smoothstep(.50-w,.50+w,a.y),(1.-smoothstep(p,p+w,a.y))*smoothstep(.50-w,.50+w,a.x));vec2 m=abs(fract(q*8.+.5)-.5)/8.;float d=max((1.-smoothstep(.022,.022+w,length(vec2(q.x,m.y))))*step(a.y,.46),(1.-smoothstep(.022,.022+w,length(vec2(m.x,q.y))))*step(a.x,.46));return max(max(l*.9,s),d*.9);}
-vec3 lens_(vec3 c0,vec3 V,vec3 on_,vec3 wn_,float px){bool oc=on_.z<0.;vec2 e=on_.xy/max(abs(on_.z),.3)/.26;float r=length(e),w=clamp(px/.017,.004,.5);vec3 n=normalize(wn_),ax=lwG[2]*(oc?-1.:1.),sd=n-ax*dot(n,ax),n2=normalize(ax-sd*1.5),r1=reflect(-V,n),r2=reflect(-V,n2);
- float fr=.10+.90*pow(1.-clamp(dot(n,V),0.,1.),4.),hd=oc?1.-.45*smoothstep(.90,.995,dot(r1,V)):1.;/* your own head stands dark in the middle */
- vec3 a1=lworld(r1)*hd,a2=lsky(r2),co_=mix(vec3(.50,.30,.72),vec3(.24,.55,.40),smoothstep(.15,1.05,r+.35*e.y));
- vec3 o=a1*co_*(.30+fr*.8)+a2*vec3(.05,.085,.06);
- // the tube behind the glass: rings of light on black, moved against each other
- vec3 v=vec3(dot(V,lwG[0]),dot(V,lwG[1]),dot(V,ax));vec2 t=v.xy/max(v.z,.25);vec3 am=fogC*.5+skyC*.2;float g1=abs(length(e+t*.30)-.80),g2=abs(length(e+t*.62)-.60);o+=am*(vec3(.050,.055,.075)*exp(-g1*g1*900.)+vec3(.030,.045,.036)*exp(-g2*g2*700.));
- if(oc){vec2 p=-t*1.15;float l=length(p);p*=min(1.,.50/max(l,1e-3));vec2 q=(e-p)/.40;float k=1.-smoothstep(.70,1.06+w*2.5,length(q)),z=w*2.5;vec3 d=normalize(-ax+lwG[0]*q.x*.10+lwG[1]*q.y*.10),f=lsky(d);
-  vec3 im;float al=.80;if(lwK.w>.5){im=f*.45;float m=1.-smoothstep(.10,.10+z,length(q));im=mix(im,vec3(2.2,.10,.04)*(.4+dot(f,vec3(.3))),m);al=.55;}else im=f*mix(.46,.015,lcross(q,z));
-  o=mix(o,o*.55+im,k*al);
-  // far fainter, the same cross over the whole glass, deeper inside
-  if(lwK.w<.5)o*=1.-.24*lcross((e-p*.35)/1.9,w*.8)*(1.-k)*(1.-smoothstep(.75,.95,r));}
- o*=1.-.60*smoothstep(.84,1.02,r);return o+c0*.30;}
+// COATED GLASS: dark blue, clear, and on it the soft curved lights that the lenses inside throw back: a bright crescent on one side, a wide pale one on the other, both with one clean and one melting edge. They slide against each
+// other when the weapon moves. What stands behind you is only a breath of light and dark in it, never a picture
+float bow_(vec2 e,vec2 o,float R,float w,float b){float l=length(e-o);return smoothstep(R-w,R+w,l)*exp(-max(l-R,0.)*b);}
+vec3 lens_(vec3 c0,vec3 V,vec3 on_,vec3 wn_,float px){bool oc=on_.z<0.;vec2 e=on_.xy/max(abs(on_.z),.3)/.26;float r=length(e),w=clamp(px/.017,.006,.5);vec3 n=normalize(wn_),ax=lwG[2]*(oc?-1.:1.),r1=reflect(-V,n);
+ float fr=pow(1.-clamp(dot(n,V),0.,1.),4.);vec3 v=vec3(dot(V,lwG[0]),dot(V,lwG[1]),dot(V,ax));vec2 t=clamp(v.xy/max(v.z,.25),-1.2,1.2);
+ // how bright the sky over you is: all lights in the glass come from it
+ vec3 sk=zen*.45+fogC*.40+skyC*.15;float li=dot(sk,vec3(.25,.55,.20));
+ // the body of the glass: nearly black blue in the depth, lighter above
+ float up=smoothstep(-.95,1.05,e.y+.35*e.x);vec3 o=li*mix(vec3(.018,.036,.085),vec3(.085,.165,.34),up*up*.8+.2*up)*(.70+.30*smoothstep(.15,.95,r));
+ o+=lworld(r1,3.6)*vec3(.16,.27,.46)*(.20+fr*.7);
+ float s1=bow_(e,vec2(.46,-.16)+t*.34,1.02,.016+w,3.2),s2=bow_(e,vec2(-.62,.50)-t*.22,1.10,.020+w,2.1),s3=bow_(e,vec2(.10,.70)+t*.55,1.30,.05+w,2.6);
+ o+=li*(vec3(.34,.52,.86)*s1*.62+vec3(.24,.40,.74)*s2*.50+vec3(.30,.30,.62)*s3*.20);
+ // the coating: a trace of violet on one rim, of green on the other
+ o+=li*.10*smoothstep(.60,.98,r)*mix(vec3(.55,.20,.75),vec3(.15,.60,.45),smoothstep(-.7,.7,e.x-e.y*.4));
+ // a small soft window of light
+ {vec2 q=(e-vec2(-.34,.44)-t*.18)*mat2(.88,.47,-.47,.88)/vec2(.20,.085);o+=li*vec3(.75,.88,1.)*.38*exp(-dot(q,q)*1.3);}
+ if(oc){vec2 p=-t*1.15;float l=length(p);p*=min(1.,.50/max(l,1e-3));vec2 q=(e-p)/.46;float k=1.-smoothstep(.15,1.15,length(q)),z=w*2.2;vec3 f=lsky(normalize(-ax+lwG[0]*q.x*.10+lwG[1]*q.y*.10));
+  // the light that comes through from the front, without an edge, and in it the cross or the glowing dot
+  if(lwK.w>.5){float d=length(q);o+=f*vec3(.10,.14,.20)*k;o=mix(o,vec3(1.7,.07,.03)*(.35+li),1.-smoothstep(.050,.062+z,d));o+=vec3(.55,.03,.01)*(.2+li)*exp(-d*d*90.)*.5;}
+  else o=mix(o,f*vec3(.34,.42,.52)*mix(1.,.10,lcross(q,z)),k*.62);}
+ // the shade of the rim on the glass
+ o*=1.-.72*smoothstep(.80,1.03,r);return o+c0*.22;}
 void main(){int id=int(co.a*255.+.5)-1;bool ins=id>=64&&id<128,raw=id>=128;id&=id<0?-1:63;bool gel=raw;if(ti.a<-.5&&ti.r!=0.&&on.z*ti.r<.5)raw=true;bool hull=id==24,dk=id==29,tk=id==25||dk,wo=id==30,gw=id==31,gs=id==32,mc=id==33,cvs=id==34,flg=id==35,ln_=id==36;/* the camera (weapons/camera-body.js): its leather, and the fleece of the gloves that hold it */bool lth=flg&&uv.x>2.,flc=flg&&raw&&!lth;if(lth||flc)flg=false;if(ln_){if(lwK.w>1.5)discard;id=13;}if(cvs||flg||flc)id=10;if(lth)id=12;if(gw)id=12;if(gs)id=13;if(mc)id=9;int jet=id>25&&id<29?id-25:0;if(hull||tk||wo||jet>0)id=0;int ex=0;if(id>47){ex=id>55?2:1;id=24+(id&7);}/* pictures added in the builder (textures/object-textures.js): 1 in their own colours, 2 tinted */vec3 a=pow(co.rgb,vec3(2.2)),V=normalize(eye-wp);float dd=length(eye-wp);
   // a model of your own (characters/own-character.js): its own pictures, laid on by its own coordinates
   if(id>36&&id<47){int k_=id-37;vec4 f_=hM[k_];vec4 b_=texture(meT,vec3(uv,k_*3));if(b_.a<f_.w)discard;vec3 q_=texture(meT,vec3(uv,k_*3+2)).rgb,m_=texture(meT,vec3(uv,k_*3+1)).xyz*2.-1.,A_=(f_.z>1.5?vec3(1):a)*pow(b_.rgb,vec3(2.2)),n=normalize(wn);if(!gl_FrontFacing)n=-n;
