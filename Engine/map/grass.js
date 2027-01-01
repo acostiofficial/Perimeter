@@ -4,7 +4,7 @@
 // only says which squares are in view. Farther away fewer and broader tufts stand, until the ground itself takes over.
 // Nothing of it is stored in the mission. No grass: roads, yards, buildings, water, rock, snow caps, burnt ground, craters
 
-const TFC=8,TFN=832,TFP=22,TFF=8;                      // side of a square in metres; most tufts in it; squares in a row of the list; numbers for one tuft
+const TFC=8,TFN=832,TFP=36,TFF=8;                      // side of a square in metres; most tufts in it; squares in a row of the list; numbers for one tuft
 const TFQ=[[24,.50],[42,.80],[68,1]];                 // Low, Medium, High: how far it stands (metres), how thick
 // what grows in each season, in the order of THEMES: short tufts, and those of the higher patches
 const TFK=[[[0,1,6,0,1,6,2],[7,5,6,3,4,7,2]],[[8,3,4],[8,3]],[[3,8,4],[8,3]],[[0,1,6,6,0],[7,5,2,7,6]],[[4,0,1,4,8,6],[8,4,3,8,7]]];
@@ -89,7 +89,7 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
     float z=a.w*(b.w>.5?1.:tfR.w),gd_=tfT.w>0.&&b.w<.5?goldAt(a.xz,tfY.w,1.)*smoothstep(.30,.62,a.w):0.,cl_=smoothstep(.32,.68,textureLod(nA,a.xz/47.+.77,0.).r*.55+textureLod(nA,a.xz/11.+.31,0.).r*.45),hm_=tfT.w>0.&&b.w<.5?mix(.50,1.28,cl_)*mix(.80,1.22,gd_):1.,H=max(tfH[k]*z*hm_,.05),rd=max(.27,min(H*K.z,.40))*tfG*(fract(h5*7.7+h1*3.1)<.50?1.15:.58),q0=sqrt(h1),an=h2*6.2832;vec2 at=vec2(cos(an),sin(an))*q0*rd;
     // the blades are nearly as tall as each other, so they make one thick layer, and now and then a thin stem stands out above all
     float sr_=fract(h5*7.7+h1*3.1),sv_=sr_<.50?mix(.34,.60,sr_*2.):sr_<.90?mix(.66,1.08,(sr_-.50)*2.5):1.30;
-    float stem=h4>mix(.988,.945,gd_)||(k==3||k==8)&&h4>.80?1.:0.,h=H*1.22*mix(.62+.56*h3,1.20+.35*h3,stem)*mix(1.,sv_,smoothstep(26.,12.,d))*(1.-.08*q0)*mix(.35,1.,g)*in_;
+    float stem=h4>mix(.988,.945,gd_)||(k==3||k==8)&&h4>.80?1.:0.,h=H*1.22*mix(.62+.56*h3,1.20+.35*h3,stem)*mix(1.,sv_,smoothstep(26.,12.,d*tfL))*(1.-.08*q0)*mix(.35,1.,g)*in_;
     // corner of the strip
     int rows=(tfS-1)*6;float ro,sx;if(j<rows){int q=j/6,c=j-q*6;ro=float(q+(c==2||c==4||c==5?1:0));sx=c==0||c==2||c==5?-1.:1.;}else{int c=j-rows;ro=float(tfS-1+(c==2?1:0));sx=c==0?-1.:c==1?1.:0.;}
     float t=ro/float(tfS);t=mix(t,sqrt(t),.15);
@@ -116,7 +116,7 @@ void main(){int k=int(b.x),nv=(tfS-1)*6+3,bi=gl_VertexID/nv,j=gl_VertexID-bi*nv;
     vec3 C=tfM[q]*(.90+.20*T2)*(.80+.36*h5);float lm=dot(C,vec3(.3,.6,.1)),gr_=smoothstep(.92,1.12,C.g/max(C.r,1e-3)),dry=step(h2*.999,b.w>.5?0.:K.w)*(.45+.45*h3),up_=smoothstep(.05,.95,t),pt_=smoothstep(.30,.70,textureLod(nA,a.xz/90.,0.).r*.65+textureLod(nA,a.xz/23.+.4,0.).r*.35);C*=mix(vec3(.74,.80,.80),vec3(1.24,1.12,1.0),pt_);lm=dot(C,vec3(.3,.6,.1));vec3 G=mix(vec3(.26,1.50,.02),vec3(.72,1.30,.02)+vec3(.20,0.,0.)*(h1-.5),up_)*lm*mix(.36,1.06,up_);C=mix(C*mix(.60,1.12,up_),G,.92*gr_);C=mix(C,mix(vec3(1.22,.98,.44),vec3(1.38,.94,.48),h1)*lm*.80,dry);if(ear>.5)C=mix(C,lm*vec3(1.12,.94,.50),smoothstep(.45,.7,t));
     // THE COLOURS OF A MEADOW. Green and gold are those the ground is painted with (tfT, tfY: map/grass-quality.js), so both lie in one colour. Every blade is one or the other, by chance and by the place;
     // dark at the foot, clear in the middle, light at the tip; each tuft a little yellower or bluer, each blade lighter or darker than the next. Far away all of it melts into the ground
-    float fe_=smoothstep(5.,34.,d);if(tfT.w>0.&&b.w<.5){float gb_=smoothstep(.36,.64,gd_*.92+(h2-.5)*1.02),v_=(.70+.60*h5)*mix(.84,1.14,cl_);vec3 hu_=mix(vec3(.80,.98,1.05),vec3(1.24,1.06,.85),T2),gr=tfT.rgb*hu_,go=tfY.rgb*mix(vec3(.90,.96,.95),vec3(1.10,1.03,1.05),T1);
+    float fe_=smoothstep(5.,34.,d*tfL);if(tfT.w>0.&&b.w<.5){float gb_=smoothstep(.36,.64,gd_*.92+(h2-.5)*1.02),v_=(.70+.60*h5)*mix(.84,1.14,cl_);vec3 hu_=mix(vec3(.80,.98,1.05),vec3(1.24,1.06,.85),T2),gr=tfT.rgb*hu_,go=tfY.rgb*mix(vec3(.90,.96,.95),vec3(1.10,1.03,1.05),T1);
       float up2_=pow(t,1.6);vec3 cg=mix(gr*vec3(.14,.22,.15),gr*vec3(1.58,1.42,.92),up2_),cd=mix(mix(gr*.18,go*.22,.45),go*vec3(1.46,1.38,1.26),up2_);if(ear>.5)cd=mix(cd,go*vec3(1.75,1.62,1.45),smoothstep(.55,.75,t));
       C=mix(cg,cd,max(gb_,ear*.8))*v_;vec3 fl_=mix(gr,go,gd_)*mix(.55,1.14,smoothstep(.1,.9,t))*mix(1.,v_,.45);C=mix(C,fl_,fe_*.85)*mix(vec3(.80,.86,.86),vec3(1.18,1.08,1.0),pt_)*mix(.84,.95,smoothstep(12.,45.,d));dry=gb_*.5;}
     on=normalize(vec3(-b.y,1.,-b.z));

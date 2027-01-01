@@ -28,9 +28,9 @@ function combatScope(m,gun){const P=PIPM[gun],z=P.z,b=P.b,y=b+PIPH,R=.0245,C=0x2
 {const GL=512,R=Renderer.prototype,{aroundSee,heatU,small}=R,basis=V=>[V[0],V[4],V[8],V[1],V[5],V[9],V[2],V[6],V[10]];
   // the small view. S.glass: how wide it is, and what to draw in it. It is new in every picture; when there is little time, in every second one, and in between it is moved along with your head
   R.glassSee=function(S){const o=S.glass;if(!o||this.gpBad||S.thN||S.bg)return;const gl=this.gl,W=this.gp_||(this.gp_={s:{all:[]},n:0}),t=performance.now(),w=this.qi?GL:384;W.n++;
-    if(W.ok&&W.odd!==W.n-1&&(KEEP.live()&&KEEP.k>=3||(W.ms||0)>7)&&Math.abs(W.tan/o.tan-1)<.12){W.odd=W.n;return}
+    const V_=this.V,still=W.C&&W.e&&Math.acos(clamp(W.C[6]*V_[2]+W.C[7]*V_[6]+W.C[8]*V_[10],-1,1))<o.tan*.03&&Math.hypot(S.eye[0]-W.e[0],S.eye[1]-W.e[1],S.eye[2]-W.e[2])<.04&&t-W.at<90;if(still&&W.ok&&W.odd!==W.n-1&&(KEEP.live()&&KEEP.k>=3||(W.ms||0)>7)&&Math.abs(W.tan/o.tan-1)<.12){W.odd=W.n;return}
     if(!W.o||W.o.w!==w){if(W.o){gl.deleteTexture(W.o.t);gl.deleteFramebuffer(W.o.f);if(W.o.d)gl.deleteTexture(W.o.d)}W.o=this.target(W.s,w,w,this.hdr?gl.RGBA16F:gl.RGBA8,this.hdr?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,true)}
-    const e=S.eye,P=this.small(Object.assign({},S,{glassN:1,fogD:o.fog,parts:(S.parts||[]).filter(q=>Math.hypot(q.x-e[0],q.y-e[1],q.z-e[2])>1.5)}),W.o,o.tan,1,o.put);if(!P){this.gpBad=1;W.ok=0;console.warn('The glass of the scope:',this.smWhy);return}W.ok=1;W.tan=o.tan;W.C=basis(this.V);W.ms=(W.ms||performance.now()-t)*.8+(performance.now()-t)*.2};
+    const e=S.eye,P=this.small(Object.assign({},S,{glassN:1,fogD:o.fog,parts:(S.parts||[]).filter(q=>Math.hypot(q.x-e[0],q.y-e[1],q.z-e[2])>1.5)}),W.o,o.tan,1,o.put);if(!P){this.gpBad=1;W.ok=0;console.warn('The glass of the scope:',this.smWhy);return}W.ok=1;W.tan=o.tan;W.C=basis(this.V);W.e=[...S.eye];W.at=t;W.ms=(W.ms||performance.now()-t)*.8+(performance.now()-t)*.2};
   R.aroundSee=function(S){aroundSee.call(this,S);this.glassSee(S)};
   // smoke, blood, sparks and tracers are seen in it too
   R.glassParts=function(S,to,oN){const gl=this.gl;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this.oN=oN;if(oN&&!S.xray)this.overlay(1.6);this.pts.draw(S,to)};

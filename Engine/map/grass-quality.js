@@ -3,7 +3,7 @@
 const GRASSQ={N:['Off','Low','Half','Full'],/* how many tufts, how far, how broad, how many blades in each */K:[null,[.95,.68,1.10,.56],[1,.90,1.04,.80],[1,1,1,1]],/* DirectX and OpenGL have a choice of their own, and begin without grass: the card has stopped there while it was drawing it */get key(){return otherWay()?'grassq2':'grassq'},get i(){const k=this.key;if(this.k!==k){this.k=k;const v=LS.get(k);this.v=v==null?otherWay()?0:2:Math.round(clamp(+v||0,0,3))}return this.v},set i(v){this.k=this.key;this.v=v;LS.set(this.k,v)}};
 {const W=World.prototype,{grass}=W,Q=TFQ.map(q=>[...q]);W.grass=function(o){const k=GRASSQ.K[GRASSQ.i];if(!k){this.R.tf_=null;return}
     // the distance is lowered before the squares are looked through, so fewer of them are made as well
-    TFQ.forEach((q,i)=>q[0]=Q[i][0]*k[1]);try{grass.call(this,o)}finally{TFQ.forEach((q,i)=>q[0]=Q[i][0])}const q=this.R.tf_;if(q){q.dens*=k[0];q.wide=k[2];q.blades=k[3]}};
+    TFQ.forEach((q,i)=>q[0]=Q[i][0]*k[1]);try{grass.call(this,o)}finally{TFQ.forEach((q,i)=>q[0]=Q[i][0])}const q=o.lo?null:this.R.tf_;if(q){q.dens*=k[0];q.wide=k[2];q.blades=k[3]}};
   // THE GROUND UNDER IT is green too, in the colour of the blades at their foot: short grass, moss and shade, no bare earth between the tufts
   // the colours of the meadow in the order of THEMES: green, gold, how much of the land is golden. What you see from some way off, in full light
   const PAL={0:[[.078,.138,.023],[.215,.176,.060],.13],3:[[.080,.150,.025],[.182,.176,.052],.06],4:[[.088,.114,.028],[.285,.176,.054],.60]};

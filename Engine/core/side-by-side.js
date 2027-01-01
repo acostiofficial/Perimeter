@@ -4,12 +4,15 @@
 // finished: program + browser + card, one after the other, 14 + 7 + 26 ms = 22 pictures a second although the card alone could draw 38. So in that case the game has a clock of its own:
 // the next picture starts as soon as fewer than two are waiting. And a second thread puts the pictures on the screen, the game never does it itself.
 const SIDE={on:0,run:0,n:0,t:0,fps:0,
-  want(A){return!!(this.ok!==0&&A&&A.play&&!A.paused&&!A.lost&&!A.manual&&!document.hidden&&A.own?.on&&!A.own.bad&&!A.tr_&&!A.R.compat&&!LOADER.on)},
+  want(A){return!!(this.ok!==0&&A&&A.play&&!A.paused&&!A.lost&&!A.manual&&!document.hidden&&(A.own?.on&&!A.own.bad||A.R.gl.webgpu&&this.more(A))&&!A.tr_&&!A.R.compat&&!LOADER.on)},
+  // does the screen ask less often than pictures are wanted? Its own beat is measured
+  more(A){return this.hz>20&&FPSMAX.of(A)>this.hz*1.15},
   ch:new MessageChannel(),
   // a timer that is started from a message is not slowed down to 4 ms by the browser
   soon(ms){this.run=1;this.wait=ms;this.ch.port2.postMessage(0)},
   tick(){const A=window.perimeter;if(!this.want(A)){this.run=0;A&&(A.R.side=0);return}const R=A.R,n=R.submitted||0;R.side=1;A.safe(performance.now());if(this.run)this.soon((R.submitted||0)>n?0:clamp(Math.floor((A.next||0)-performance.now()-1),1,8))},
   start(){if(!this.run&&this.want(window.perimeter)){this.soon(0)}return!!this.run}};
+{let a=0,L=[];const f=t=>{requestAnimationFrame(f);if(a&&t>a){L.push(t-a);if(L.length>50){L.sort((p,q)=>p-q);SIDE.hz=1000/L[8];L=[]}}a=t};requestAnimationFrame(f)}
 SIDE.ch.port1.onmessage=()=>{if(SIDE.wait)setTimeout(()=>SIDE.tick(),SIDE.wait);else SIDE.tick()};
 // ---- the picture goes to the screen in a thread of its own
 {const P=OwnShow.prototype,{canvas,pump,drop}=P,CODE='let c,x;onmessage=e=>{const m=e.data;if(m.c){c=m.c;x=c.getContext("2d",{alpha:false,willReadFrequently:true});return}if(c.width!==m.w||c.height!==m.h){c.width=m.w;c.height=m.h}x.putImageData(new ImageData(new Uint8ClampedArray(m.b),m.w,m.h),0,0);postMessage(m.b,[m.b])}';

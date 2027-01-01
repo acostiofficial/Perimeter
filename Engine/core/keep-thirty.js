@@ -21,7 +21,7 @@ const KEEP={k:0,key:'keep30e',bad:0,okT:0,at:0,upAt:0,w:12,px:1,
   P.perfTick=function(ms){const o=$('perfMonitor'),b=this.perf?.at;perfTick.call(this,ms);if(!o.hidden&&this.perf?.at!==b&&o.textContent&&this.play&&KEEP.on&&KEEP.k)o.textContent+=' \u00B7 keep '+(this.fpsTarget===30?30:40)+': step '+KEEP.k};
   R_.drawOf=function(...a){const s=drawOf.apply(this,a),k=this.compat||this.res/* a size you chose is never touched */?1:KEEP.points(!!this.filmWant?.());if(k>=1)return s;const q=Math.sqrt(k);return s.map(v=>Math.max(16,Math.round(v*q/2)*2))};
   GFX.far=function(){return far.call(this)*(KEEP.live()?KEEP.F[KEEP.k]:1)};
-  W.grass=function(o){grass.call(this,o);const q=this.R.tf_;if(!q)return;/* Vulkan is given a thicker meadow than DirectX and OpenGL */if(!otherWay()&&!LITE.on)q.blades=(q.blades||1)*1.12;
+  W.grass=function(o){grass.call(this,o);const q=this.R.tf_;if(!q||o.lo)return;/* Vulkan is given a thicker meadow than DirectX and OpenGL */if(!otherWay()&&!LITE.on)q.blades=(q.blades||1)*1.12;
     if(o.play){const k=KEEP.on?KEEP.k:0;if(k){q.blades=(q.blades||1)*KEEP.B[k];q.wide=(q.wide||1)*KEEP.W[k];q.dens*=KEEP.T[k]}}
     // the Builder: fewer blades while the view moves, all of them as soon as it stands still
     else if(!this.R.still){q.blades=(q.blades||1)*.8;q.wide=(q.wide||1)*1.05}};
