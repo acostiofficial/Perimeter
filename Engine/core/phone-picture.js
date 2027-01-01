@@ -9,4 +9,4 @@ const PHONE={coarse:matchMedia('(pointer:coarse)').matches,
   slow(A,dt){if(!this.coarse||LITE.on||!WEBGAME||this.told||!A.play||A.paused||LOADER.on||LITE.kept!==null)return;if((A.ema||0)>1/24&&A.gq===0){if((this.t=(this.t||0)+dt)>15){this.told=1;LITE.put(1);A.play.say('Too slow with the full picture. The next start uses the light one',5)}}else this.t=Math.max(0,(this.t||0)-dt)}};
 {const P=App.prototype,{adapt}=P;P.adapt=function(dt){PHONE.slow(this,dt);return adapt.call(this,dt)}}
 // GRASS on phones: fewer and broader blades, so the meadow stays as thick
-{const W=World.prototype,{grass}=W;W.grass=function(o){grass.call(this,o);const R=this.R,q=R.tf_;if(!q||o.lo||!R.touch)return;const k=LITE.on?.40:.62;q.blades=(q.blades||1)*k;q.wide=(q.wide||1)*(LITE.on?1.55:1.28)}}
+{const W=World.prototype,{grass}=W;W.grass=function(o){grass.call(this,o);const R=this.R,q=R.tf_;if(!q||o.lo||!R.touch)return;const k=LITE.on?.85:.82;q.blades=(q.blades||1)*k;q.wide=(q.wide||1)*(LITE.on?1.45:1.24);if(LITE.on){q.dens=Math.min(1,q.dens*1.5);q.far=Math.max(q.far,Math.min(q.end,q.far*1.4))}}}

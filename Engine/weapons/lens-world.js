@@ -2,7 +2,7 @@
 // THE LENS OF A SCOPE WHILE YOU DO NOT LOOK THROUGH IT: it mirrors the world behind you, bent by the curved glass, once from its front and once, small and upside down, from the surface behind it, in the violet and green of its coating.
 // Deep inside, the small bright spot of the picture stands with the cross in it; it wanders when the weapon moves, as in a real scope. lens_ in materials/shaders.js draws it. The world behind you is a small picture (simple models),
 // made anew only when you have turned or walked a good piece, never while you aim
-const LENSW={w:448,h:288,tan:1.15,turn:.42,walk:2.6,old:5000,unit:29};
+const LENSW=matchMedia('(pointer:coarse)').matches?{w:272,h:176,tan:1.15,turn:.60,walk:5,old:12000,unit:29}:{w:448,h:288,tan:1.15,turn:.42,walk:2.6,old:5000,unit:29};
 {const R=Renderer.prototype,{uni,aroundSee}=R,ONE=new Float32Array([1,0,0,0,1,0,0,0,1]);
   R.lensSee=function(S){const o=S.lensIn;if(!o||this.lsBad||this.qi<1||typeof LITE!=='undefined'&&LITE.on||S.thN||S.bg||S.view)return;const gl=this.gl,W=this.ls_||(this.ls_={s:{all:[]},t:0}),V=this.V,t=performance.now();let fx=-V[2],fz=-V[10];const l=Math.hypot(fx,fz);if(l<.15)return;fx/=l;fz/=l;
     if(W.ok&&S.time>=W.at){const c=fx*W.f[0]+fz*W.f[1],mv=Math.hypot(S.eye[0]-W.e[0],S.eye[1]-W.e[1],S.eye[2]-W.e[2]);if(t-W.t<Math.max(500,(W.ms||0)*40)||c>Math.cos(LENSW.turn)&&mv<LENSW.walk&&t-W.t<LENSW.old)return}

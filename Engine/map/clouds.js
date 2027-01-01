@@ -13,7 +13,7 @@ const CLQ=[[4,44,1.5],[3.4,64,1.15],[2.8,84,1]];
 // Cloud ray-march budget is separate from texture and terrain quality.
 const cloudQualityClean=v=>v===1||v===2?v:0;
 function cloudBudget(q,mode,touch){const k=CLQ[q]||CLQ[1];return mode===2?{width:1280,steps:Math.round(k[1]*1.25),step:k[2]*.85,fast:0,scale:k[0]}:
- {width:touch?360:mode===1?560:q>1?960:800,steps:Math.round(k[1]*(mode===1?.70:1)),step:k[2]*(mode===1?1.22:1),fast:1,scale:k[0]+(mode===1?.5:.2)}}
+ {width:touch?(q>0?460:360):mode===1?560:q>1?960:800,steps:Math.round(k[1]*(mode===1?.70:1)),step:k[2]*(mode===1?1.22:1),fast:1,scale:k[0]+(mode===1?.5:.2)}}
 const cloudFoot=c=>c.base*CLM,cloudTop=c=>c.top*CLM;
 const FCV=`#version 300 es
 precision highp float;precision highp sampler3D;in vec2 q;layout(location=0)out vec4 o;layout(location=1)out vec4 oD;

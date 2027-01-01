@@ -7,7 +7,7 @@ const usedTypes=()=>{let f=hotD?.m;if(!f){const i=LS.get('index')?.[0];f=i&&LS.g
 // Nothing 3D runs until the person opens it, and opening never blocks the page
 let A=null,opening=false,hotD=null;
 const LOSE=()=>{try{if(A){A.lost=true;LS.del('starting');LS.del('try');A.R.gl.getExtension('WEBGL_lose_context')?.loseContext()}}catch(e){}};
-const VER=$('ver').textContent;
+const VER=$('ver').textContent;if(WEBGAME&&LS.get('lgv')!==VER){LS.set('lgv',VER);LS.del('litegrass')}
 async function open3D(){if(opening)return;opening=true;open3D.t0=performance.now();clearTimeout(open3D.t);const bar=$('ldb'),say=t=>{$('ldt').textContent=t},go=v=>{if(GAMEONLY)GAME.bar(v);else bar.style.transform=`scaleX(${v})`};$('cvGo').hidden=true;$('ld').hidden=false;$('cvN').hidden=true;bar.parentElement.hidden=false;
   // always open on the lightest setting; a remembered higher level is tried once the card has proved itself
   if(LS.get('gfx')!==43){// earlier versions could leave a computer on Low for good
