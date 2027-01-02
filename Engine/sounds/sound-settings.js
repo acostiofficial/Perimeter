@@ -41,11 +41,15 @@ const sndKind=n=>/^(wind|rain|thunder|bird|crow|eagle|owl|flap|flush|peck|cricke
 
 // MUSIC: one song after the other in a new order each time. It fades when the mission begins or ends, and is softer while the game is paused
 const MUSIC={L:null,cur:null,kind:'',job:0,last:'',
-  async list(){this.L={};try{const q=JSON.parse(await getText('music/list.json'));for(const k of['menu','game'])this.L[k]=(Array.isArray(q[k])?q[k]:[]).filter(n=>typeof n==='string'&&n&&!/[\\/:]|\.\./.test(n))}catch(e){this.L={};console.warn('music',e)}},
-  get some(){return!!(this.L?.menu?.length||this.L?.game?.length)},
+  /* missions: {number of the mission: songs}. They take the place of those for all missions. vol: {song: 0..1} */vol:{},
+  async list(){this.L={};try{const q=JSON.parse(await getText('music/list.json')),ok=L=>(Array.isArray(L)?L:[]).filter(n=>typeof n==='string'&&n&&!/[\\/:]|\.\./.test(n));for(const k of['menu','game'])this.L[k]=ok(q[k]);for(const k in q.missions||{}){const l=ok(q.missions[k]);if(l.length)this.L['game '+k]=l}this.vol=q.vol&&typeof q.vol==='object'?q.vol:{}}catch(e){this.L={};console.warn('music',e)}},
+  get some(){return Object.values(this.L||{}).some(l=>l.length)},
+  loud(n){const v=+this.vol[n];return Object.hasOwn(this.vol,n)&&v>=0?Math.min(1,v):1},
+  // the list for what is open now
+  of(kind,A){const k='game '+A?.M?.id;return kind==='game'&&this.L?.[k]?.length?k:kind},
   drop(s=1){const c=this.cur;this.cur=null;this.job++;if(!c)return;const t=c.g.context.currentTime;c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,s/3);setTimeout(()=>{try{c.a.pause();c.a.removeAttribute('src');c.s.disconnect();c.g.disconnect()}catch(e){}URL.revokeObjectURL(c.u)},s*1000+300)},
   async next(S,kind){const L=this.L[kind]||[];if(!L.length)return;const j=++this.job;let n=L[Math.random()*L.length|0];if(L.length>1)while(n===this.last)n=L[Math.random()*L.length|0];this.last=n;this.busy=true;
-    try{const b=await getFile('music/'+n);if(j!==this.job)return;const u=URL.createObjectURL(b),a=new Audio(u),s=S.ac.createMediaElementSource(a),g=S.ac.createGain();g.gain.value=0;s.connect(g);g.connect(S.musicG);const c=this.cur={a,s,g,u,n,k:-1};a.onended=()=>{if(this.cur===c)this.drop(.1)};a.onerror=()=>{if(this.cur===c){this.bad(n);this.drop(.1)}};await a.play()}catch(e){if(j===this.job){this.bad(n,e);this.drop(.1)}}finally{this.busy=false}},
+    try{const b=await getFile('music/'+n);if(j!==this.job)return;const u=URL.createObjectURL(b),a=new Audio(u),s=S.ac.createMediaElementSource(a),g=S.ac.createGain();g.gain.value=0;s.connect(g);g.connect(S.musicG);const c=this.cur={a,s,g,u,n,k:-1,lv:this.loud(n)};a.loop=L.length===1;a.onended=()=>{if(this.cur===c)this.drop(.1)};a.onerror=()=>{if(this.cur===c){this.bad(n);this.drop(.1)}};await a.play()}catch(e){if(j===this.job){this.bad(n,e);this.drop(.1)}}finally{this.busy=false}},
   bad(n,e){console.warn('music',n,e||'');for(const k in this.L)this.L[k]=this.L[k].filter(q=>q!==n)},
   tick(){const A=window.perimeter,S=A?.sfx;if(!S?.musicG)return;if(!this.L){this.list();return}const kind=A.play?'game':GAMEONLY?'menu':'';if(kind!==this.kind){this.kind=kind;this.drop(2.5);this.wait=performance.now()+(kind==='game'?3000:900);return}
     if(!kind||SOUNDQ.v.music<=0||SOUNDQ.v.all<=0){if(this.cur)this.drop(1);return}const c=this.cur;if(!c){if(!this.busy&&performance.now()>(this.wait||0)&&S.ac.state==='running')this.next(S,kind);return}const k=A.play&&A.paused?.45:1;if(c.k!==k){c.g.gain.setTargetAtTime(k,S.ac.currentTime,c.k<0?.9:.35);c.k=k}}};
@@ -58,7 +62,7 @@ setInterval(()=>{try{MUSIC.tick()}catch(e){console.warn('music',e)}},400);
       hear=(k,s)=>{if(!s||!S)return;wake();if(!S.top)return;const e=k==='echo'?q.v.echo/100:0,to=k==='menu'?S.menuG:S.top;S.click(s,k==='menu'||k==='all'?1:k==='echo'?.7:q.k(k),to,e)};
     const out=SNDROWS.map(([n,k,,m,s])=>{const o=el('output',{textContent:Math.round(q.v[k])+' %'}),i=el('input',{type:'range',min:0,max:m,step:5,value:q.v[k],'aria-label':n,on:{input:e=>{q.put(k,+e.target.value);o.textContent=Math.round(q.v[k])+' %';wake();S?.levels()},change:()=>hear(k,s)}});i.style.flex='2 1 60px';o.style.flex='0 0 64px';return row(n,i,o)});
     const z=segs(SNDSIZE,q.v.size,i=>{q.put('size',i);wake();S?.levels();hear('echo','shot_pistol');d()});z.setAttribute('aria-label','Length of the reverb');z.style.flex='1';out.push(row('Length of the reverb',z));
-    out.push(el('p',{role:'status',textContent:MUSIC.some?'Music: '+(MUSIC.L.menu?.length||0)+' for the menu, '+(MUSIC.L.game?.length||0)+' for missions.':'No music yet. Songs can be added in the Builder, where the music of the menu is chosen.'}),el('div',{cls:'row'},btn('Reset to Default Settings',()=>{q.reset();S?.levels();d()},{cls:'grow'})));return out};
+    out.push(el('p',{role:'status',textContent:MUSIC.some?'Music: '+(MUSIC.L.menu?.length||0)+' for the menu, '+Object.entries(MUSIC.L).reduce((s,[k,l])=>s+(k==='menu'?0:l.length),0)+' for missions.':'No music yet. Songs can be added in the Builder, where the music of the menu is chosen.'}),el('div',{cls:'row'},btn('Reset to Default Settings',()=>{q.reset();S?.levels();d()},{cls:'grow'})));return out};
   P.sndBox=function(){const o=el('div',{cls:'gcp'}),d=()=>o.replaceChildren(...this.sndRows(d));d();return o};
   P.soundPage=function(back){const leave=()=>{this.gpg=null;back()};this.gpg=leave;this.show(false,el('h2',{textContent:'Sound'}),this.sndBox(),el('div',{cls:'row'},btn('OK',leave,{cls:'hot grow',id:'sndOK'})))};
   GAME.screens.sound=A=>A.soundPage(()=>GAME.open('title'));
