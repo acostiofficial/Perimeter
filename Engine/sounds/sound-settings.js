@@ -1,6 +1,6 @@
 "use strict";
 // SOUND SETTINGS: how loud everything is, how strong the reverb is and how long it lasts; sounds of the menus; and music.
-// Music: put the files into Data/music and write their names into Data/music/list.json, "menu" for the title screen and "game" for missions. More about it stands there
+// Music: the Builder puts your songs into one file, Data/music.pack (sounds/music-pack.js). Or put the files into Data/music and write their names into Data/music/list.json, "menu" for the title screen and "game" for missions
 
 // name, key, value at the beginning, highest value, what you hear when you let the slider go
 const SNDROWS=[['Main volume','all',100,100,'rack'],['Menu sounds','menu',70,100,'zoomin'],['Weapons and effects','fx',100,150,'shot_pistol'],['Vehicles','veh',100,150,'horn_car'],['Weather and nature','nat',100,150,'bird_robin'],['Music','music',60,100,''],['Reverb','echo',100,200,'shot_pistol']],SNDSIZE=['Short','As recorded','Long'];
@@ -58,7 +58,7 @@ setInterval(()=>{try{MUSIC.tick()}catch(e){console.warn('music',e)}},400);
       hear=(k,s)=>{if(!s||!S)return;wake();if(!S.top)return;const e=k==='echo'?q.v.echo/100:0,to=k==='menu'?S.menuG:S.top;S.click(s,k==='menu'||k==='all'?1:k==='echo'?.7:q.k(k),to,e)};
     const out=SNDROWS.map(([n,k,,m,s])=>{const o=el('output',{textContent:Math.round(q.v[k])+' %'}),i=el('input',{type:'range',min:0,max:m,step:5,value:q.v[k],'aria-label':n,on:{input:e=>{q.put(k,+e.target.value);o.textContent=Math.round(q.v[k])+' %';wake();S?.levels()},change:()=>hear(k,s)}});i.style.flex='2 1 60px';o.style.flex='0 0 64px';return row(n,i,o)});
     const z=segs(SNDSIZE,q.v.size,i=>{q.put('size',i);wake();S?.levels();hear('echo','shot_pistol');d()});z.setAttribute('aria-label','Length of the reverb');z.style.flex='1';out.push(row('Length of the reverb',z));
-    out.push(el('p',{role:'status',textContent:MUSIC.some?'Music: '+(MUSIC.L.menu?.length||0)+' for the menu, '+(MUSIC.L.game?.length||0)+' for missions.':'No music yet. Put your files into Data/music and write their names into list.json there.'}),el('div',{cls:'row'},btn('Reset to Default Settings',()=>{q.reset();S?.levels();d()},{cls:'grow'})));return out};
+    out.push(el('p',{role:'status',textContent:MUSIC.some?'Music: '+(MUSIC.L.menu?.length||0)+' for the menu, '+(MUSIC.L.game?.length||0)+' for missions.':'No music yet. Songs can be added in the Builder, where the music of the menu is chosen.'}),el('div',{cls:'row'},btn('Reset to Default Settings',()=>{q.reset();S?.levels();d()},{cls:'grow'})));return out};
   P.sndBox=function(){const o=el('div',{cls:'gcp'}),d=()=>o.replaceChildren(...this.sndRows(d));d();return o};
   P.soundPage=function(back){const leave=()=>{this.gpg=null;back()};this.gpg=leave;this.show(false,el('h2',{textContent:'Sound'}),this.sndBox(),el('div',{cls:'row'},btn('OK',leave,{cls:'hot grow',id:'sndOK'})))};
   GAME.screens.sound=A=>A.soundPage(()=>GAME.open('title'));
